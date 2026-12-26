@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="glass"] {
+  --font-ui: "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  /* App surfaces */
+  --surface-bg: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 85%, rgba(167, 139, 250, 0.15), transparent 45%),
+    linear-gradient(145deg, #090d16 0%, #0e1424 55%, #090d18 100%);
+  --card-bg: rgba(17, 24, 39, 0.72);
+  --card-border: rgba(255, 255, 255, 0.11);
+  --card-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --text-primary: #f1f5f9;
+  --text-secondary: #a8b7cc;
+  --text-muted: #8a9bb3;
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-hover: rgba(255, 255, 255, 0.15);
+  --btn-border: rgba(255, 255, 255, 0.14);
+  --btn-shadow: none;
+  --radius-card: 18px;
+  --radius-btn: 12px;
+  --border-width: 1px;
+
+  /* Dial colors */
+  --dial-wedge-fill: rgba(15, 21, 35, 0.84);
+  --dial-wedge-stroke: rgba(255, 255, 255, 0.15);
+  --dial-sub-fill: rgba(18, 25, 42, 0.90);
+  --dial-hub-fill: rgba(10, 14, 26, 0.92);
+  --dial-hub-stroke: rgba(255, 255, 255, 0.22);
+  --dial-text: #e2e8f0;
+  --dial-text-dim: #94a3b8;
+  --dial-icon-hover: #ffffff;
+  --dial-shadow: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.62));
+  --dial-backdrop-blur: blur(18px);
+
+  /* Category accents */
+  --accent-image: #38bdf8;
+  --accent-audio: #a78bfa;
+  --accent-video: #fbbf24;
+  --accent-pdf: #34d399;
+  --accent-document: #2dd4bf;
+  --accent-data: #60a5fa;
+  --accent-archive: #fb7185;
+  --accent-mixed: #818cf8;
+  --accent-other: #94a3b8;
+}
+
+[data-theme="retro"] {
+  --font-ui: "Cascadia Mono", "Consolas", "Courier New", monospace;
+  --font-mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+
+  /* App surfaces */
+  --surface-bg:
+    repeating-linear-gradient(
+      0deg,
+      rgba(24, 24, 27, 0.03) 0px,
+      rgba(24, 24, 27, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #e5dfd1;
+  --card-bg: #f4f0e6;
+  --card-border: #18181b;
+  --card-shadow: 5px 5px 0 #18181b;
+  --text-primary: #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted: #71717a;
+  --btn-bg: #ede8dc;
+  --btn-hover: #fbbf24;
+  --btn-border: #18181b;
+  --btn-shadow: 3px 3px 0 #18181b;
+  --radius-card: 6px;
+  --radius-btn: 4px;
+  --border-width: 2.5px;
+
+  /* Dial colors */
+  --dial-wedge-fill: #f0ebe0;
+  --dial-wedge-stroke: #18181b;
+  --dial-sub-fill: #faf7f0;
+  --dial-hub-fill: #18181b;
+  --dial-hub-stroke: #18181b;
+  --dial-text: #18181b;
+  --dial-text-dim: #52525b;
+  --dial-icon-hover: #18181b;
+  --dial-shadow: drop-shadow(5px 6px 0 rgba(24, 24, 27, 0.92));
+  --dial-backdrop-blur: none;
+
+  /* High-contrast retro hardware accents */
+  --accent-image: #0284c7;
+  --accent-audio: #7c3aed;
+  --accent-video: #ea580c;
+  --accent-pdf: #16a34a;
+  --accent-document: #0d9488;
+  --accent-data: #2563eb;
+  --accent-archive: #e11d48;
+  --accent-mixed: #ca8a04;
+  --accent-other: #52525b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  background: transparent;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.df-app-bg {
+  background: var(--surface-bg);
+}
+
+.df-card {
+  background: var(--card-bg);
+  border: var(--border-width) solid var(--card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: var(--dial-backdrop-blur);
+}
+
+.df-overlay-card {
+  background: var(--card-bg);
+  border: var(--border-width) solid var(--card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+}
+
+.df-btn {
+  background: var(--btn-bg);
+  border: var(--border-width) solid var(--btn-border);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--btn-shadow);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 120ms ease, box-shadow 120ms ease;
+  cursor: pointer;
+}
+
+.df-btn:hover {
+  background: var(--btn-hover);
+}
+
+[data-theme="retro"] .df-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #18181b;
+}
+
+[data-theme="retro"] .df-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #18181b;
+}
+
+[data-theme="retro"] .df-retro-caps {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@keyframes df-dial-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes df-sub-fan {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes df-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.df-dial-enter {
+  animation: df-dial-pop 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: center;
+}
+
+.df-sub-enter {
+  animation: df-sub-fan 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: 260px 260px;
+}
+
+.df-toast-enter {
+  animation: df-toast-in 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.df-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.df-drag {
+  -webkit-app-region: drag;
+}
+
+/* Custom slim scrollbar for settings pane */
+.df-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.df-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.df-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 99px;
+}
+[data-theme="retro"] .df-scroll::-webkit-scrollbar-thumb {
+  background: #18181b;
+  border-radius: 0;
+}
