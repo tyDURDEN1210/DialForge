@@ -18,6 +18,7 @@ import type {
   JobProgress,
   ReorderRequest,
   ThemeMode,
+  UpdateInfo,
   WhisperModelId,
 } from '../src/shared/types';
 import { getSettings, initSettingsStore, updateSettings } from './settingsStore';
@@ -27,6 +28,7 @@ import { downloadRealEsrgan, getModelStatus } from './modelManager';
 import { inspectFilePaths } from './utils';
 import { runDialAction } from './jobRunner';
 import { getWhisperPipeline } from './engines/transcribeEngine';
+import { checkForUpdates, downloadAndLaunchUpdate } from './updater';
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL;
 const nativeHelper = new NativeHelper();
@@ -37,6 +39,7 @@ let dialWin: BrowserWindow | null = null;
 let toastWin: BrowserWindow | null = null;
 let reorderWin: BrowserWindow | null = null;
 let orbWin: BrowserWindow | null = null;
+let updateWin: BrowserWindow | null = null;
 
 let currentDialFiles: FileItem[] = [];
 let dialHoldMode = false;
@@ -44,6 +47,10 @@ let dialReleaseHideTimer: NodeJS.Timeout | null = null;
 let latestToast: JobProgress | null = null;
 let toastHideTimer: NodeJS.Timeout | null = null;
 let currentReorder: ReorderRequest | null = null;
+let pendingUpdate: UpdateInfo | null = null;
+let promptedVersion: string | null = null;
+let updateCheckInterval: NodeJS.Timeout | null = null;
+let updateStartupTimer: NodeJS.Timeout | null = null;
 let lastHotkeyRegistered = true;
 
 function getRendererUrl(hash: string): string {
@@ -68,7 +75,7 @@ function createTrayIconSvg(): Electron.NativeImage {
 }
 
 function broadcast(channel: string, data: unknown): void {
-  for (const win of [settingsWin, dialWin, toastWin, reorderWin, orbWin]) {
+  for (const win of [settingsWin, dialWin, toastWin, reorderWin, orbWin, updateWin]) {
     if (win && !win.isDestroyed()) {
       win.webContents.send(channel, data);
     }
@@ -264,6 +271,44 @@ function openReorderWindow(req: ReorderRequest): void {
   reorderWin.on('closed', () => {
     reorderWin = null;
   });
+}
+
+function openUpdateWindow(info: UpdateInfo): void {
+  pendingUpdate = info;
+  if (updateWin && !updateWin.isDestroyed()) {
+    updateWin.webContents.send('theme:changed', getSettings().theme);
+    updateWin.webContents.send('update:available', info);
+    updateWin.show();
+    updateWin.focus();
+    return;
+  }
+  updateWin = new BrowserWindow({
+    width: 480,
+    height: 390,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    resizable: false,
+    center: true,
+    webPreferences: {
+      preload: getPreloadPath(),
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: true,
+    },
+  });
+  updateWin.loadURL(getRendererUrl('update'));
+  updateWin.on('closed', () => {
+    updateWin = null;
+  });
+}
+
+async function runSilentUpdateCheck(): Promise<void> {
+  const info = await checkForUpdates(app.getVersion());
+  if (!info) return;
+  if (promptedVersion === info.latestVersion) return;
+  promptedVersion = info.latestVersion;
+  openUpdateWindow(info);
 }
 
 function setOrbVisible(show: boolean): void {
@@ -602,6 +647,31 @@ function registerIpc(): void {
   ipcMain.handle('settings:open', () => {
     createSettingsWindow();
   });
+
+  ipcMain.handle('update:getInfo', () => pendingUpdate);
+  ipcMain.on('update:dismiss', () => {
+    updateWin?.close();
+  });
+  ipcMain.handle('update:openReleasePage', async () => {
+    if (pendingUpdate?.releaseUrl) {
+      await shell.openExternal(pendingUpdate.releaseUrl);
+    }
+  });
+  ipcMain.handle('update:downloadAndInstall', async () => {
+    if (!pendingUpdate) {
+      return { ok: false, error: 'No update info available.' };
+    }
+    const res = await downloadAndLaunchUpdate(pendingUpdate, (percent, stage) => {
+      if (updateWin && !updateWin.isDestroyed()) {
+        updateWin.webContents.send('update:progress', { percent, stage });
+      }
+    });
+    if (res.ok) {
+      (app as unknown as { isQuitting?: boolean }).isQuitting = true;
+      setTimeout(() => app.quit(), 450);
+    }
+    return res;
+  });
 }
 
 function extractCliFileArgs(argv: string[]): string[] {
@@ -654,9 +724,18 @@ if (!gotLock) {
     } else {
       createSettingsWindow();
     }
+
+    updateStartupTimer = setTimeout(() => {
+      runSilentUpdateCheck().catch(() => {});
+    }, 3500);
+    updateCheckInterval = setInterval(() => {
+      runSilentUpdateCheck().catch(() => {});
+    }, 12 * 60 * 60 * 1000);
   });
 
   app.on('will-quit', () => {
+    if (updateStartupTimer) clearTimeout(updateStartupTimer);
+    if (updateCheckInterval) clearInterval(updateCheckInterval);
     nativeHelper.dispose();
   });
 }

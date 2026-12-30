@@ -151,6 +151,17 @@ export interface DialOpenPayload {
   holdMode: boolean;
 }
 
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  title: string;
+  notes: string;
+  downloadUrl: string;
+  releaseUrl: string;
+  assetName: string;
+  assetSize: number;
+}
+
 export interface DialForgeAPI {
   getTheme: () => Promise<ThemeMode>;
   setTheme: (theme: ThemeMode) => Promise<ThemeMode>;
@@ -195,6 +206,13 @@ export interface DialForgeAPI {
   moveOrbBy: (dx: number, dy: number) => void;
   onHotkeyStatus: (cb: (info: { hotkey: string; registered: boolean }) => void) => () => void;
   getPathForFile: (file: File) => string;
+
+  getUpdateInfo: () => Promise<UpdateInfo | null>;
+  onUpdateAvailable: (cb: (info: UpdateInfo) => void) => () => void;
+  onUpdateProgress: (cb: (p: { percent: number; stage: string }) => void) => () => void;
+  downloadAndInstallUpdate: () => Promise<{ ok: boolean; error?: string }>;
+  dismissUpdate: () => void;
+  openUpdateReleasePage: () => Promise<void>;
 }
 
 declare global {

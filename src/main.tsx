@@ -7,10 +7,11 @@ import { SettingsApp } from './components/SettingsApp';
 import { ToastOverlay } from './components/ToastOverlay';
 import { ReorderModal } from './components/ReorderModal';
 import { DropOrb } from './components/DropOrb';
+import { UpdateModal } from './components/UpdateModal';
 
 function getRoute(): string {
   const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (hash === 'dial' || hash === 'toast' || hash === 'reorder' || hash === 'orb') return hash;
+  if (hash === 'dial' || hash === 'toast' || hash === 'reorder' || hash === 'orb' || hash === 'update') return hash;
   return 'settings';
 }
 
@@ -148,6 +149,9 @@ const RootApp: React.FC = () => {
   }
   if (route === 'orb') {
     return <DropOrb theme={theme} />;
+  }
+  if (route === 'update') {
+    return <UpdateModal theme={theme} />;
   }
   return <SettingsApp theme={theme} onSetTheme={handleSetTheme} />;
 };

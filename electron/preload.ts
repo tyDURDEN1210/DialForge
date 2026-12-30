@@ -8,6 +8,7 @@ import type {
   JobProgress,
   ReorderRequest,
   ThemeMode,
+  UpdateInfo,
   WhisperModelId,
 } from '../src/shared/types';
 
@@ -67,6 +68,13 @@ const api: DialForgeAPI = {
       return '';
     }
   },
+
+  getUpdateInfo: () => ipcRenderer.invoke('update:getInfo'),
+  onUpdateAvailable: (cb) => subscribe<UpdateInfo>('update:available', cb),
+  onUpdateProgress: (cb) => subscribe<{ percent: number; stage: string }>('update:progress', cb),
+  downloadAndInstallUpdate: () => ipcRenderer.invoke('update:downloadAndInstall'),
+  dismissUpdate: () => ipcRenderer.send('update:dismiss'),
+  openUpdateReleasePage: () => ipcRenderer.invoke('update:openReleasePage'),
 };
 
 contextBridge.exposeInMainWorld('dialforge', api);

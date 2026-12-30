@@ -12,6 +12,7 @@ Download **`DialForge-Setup-1.0.0.exe`** from the [GitHub Releases](https://gith
 
 - Creates Desktop and Start Menu shortcuts
 - Runs quietly in your system tray
+- Automatic update popup on launch whenever a new GitHub Release is published — one click to download and upgrade in place
 - Optional right-click Explorer context menu (`Convert with DialForge`) in Settings — no admin required
 
 ---
