@@ -248,22 +248,69 @@ export const RadialDial: React.FC<RadialDialProps> = ({
             <pattern id="df-retro-hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
               <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(24,24,27,0.12)" strokeWidth="2" />
             </pattern>
-            <radialGradient id="df-glass-hub" cx="35%" cy="28%" r="75%">
-              <stop offset="0%" stopColor="rgba(30, 41, 59, 0.96)" />
-              <stop offset="100%" stopColor="rgba(8, 11, 22, 0.95)" />
+            {/* Apple iOS Liquid Glass optical gradients */}
+            <linearGradient id="df-ios-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.72)" />
+              <stop offset="38%" stopColor="rgba(255, 255, 255, 0.16)" />
+              <stop offset="68%" stopColor="rgba(255, 255, 255, 0.08)" />
+              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.42)" />
+            </linearGradient>
+            <linearGradient id="df-ios-wedge-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.24)" />
+              <stop offset="50%" stopColor="rgba(34, 48, 82, 0.56)" />
+              <stop offset="100%" stopColor="rgba(18, 28, 52, 0.68)" />
+            </linearGradient>
+            <linearGradient id="df-ios-wedge-hover" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.42)" />
+              <stop offset="55%" stopColor="rgba(68, 102, 168, 0.70)" />
+              <stop offset="100%" stopColor="rgba(32, 48, 84, 0.80)" />
+            </linearGradient>
+            <linearGradient id="df-ios-sub-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.26)" />
+              <stop offset="60%" stopColor="rgba(28, 40, 68, 0.72)" />
+              <stop offset="100%" stopColor="rgba(18, 26, 48, 0.80)" />
+            </linearGradient>
+            <radialGradient id="df-glass-hub" cx="32%" cy="22%" r="78%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.30)" />
+              <stop offset="35%" stopColor="rgba(42, 60, 104, 0.76)" />
+              <stop offset="100%" stopColor="rgba(14, 22, 42, 0.90)" />
             </radialGradient>
+            <linearGradient id="df-ios-lens-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.44)" />
+              <stop offset="100%" stopColor="rgba(255, 255, 255, 0)" />
+            </linearGradient>
+            <filter id="df-ios-soft-glow" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
 
-          {/* Subtle ambient ring */}
+          {/* Subtle frosted outer glass halo ring */}
           {theme === 'glass' && (
-            <circle
-              cx={CX}
-              cy={CY}
-              r={P_OUT + 4}
-              fill="none"
-              stroke="rgba(255,255,255,0.06)"
-              strokeWidth="1"
-            />
+            <>
+              <circle
+                cx={CX}
+                cy={CY}
+                r={P_OUT + 7}
+                fill="none"
+                stroke="url(#df-ios-rim)"
+                strokeWidth="1.2"
+                opacity="0.55"
+              />
+              <circle
+                cx={CX}
+                cy={CY}
+                r={P_OUT + 2}
+                fill="none"
+                stroke={hubAccent}
+                strokeWidth="1.6"
+                opacity="0.22"
+                filter="url(#df-ios-soft-glow)"
+              />
+            </>
           )}
 
           {/* Primary ring outer retro casing tick ring */}
@@ -299,8 +346,10 @@ export const RadialDial: React.FC<RadialDialProps> = ({
             const fillColor = isHovered
               ? theme === 'retro'
                 ? accent
-                : 'rgba(28, 38, 62, 0.95)'
-              : 'var(--dial-wedge-fill)';
+                : 'url(#df-ios-wedge-hover)'
+              : theme === 'retro'
+                ? 'var(--dial-wedge-fill)'
+                : 'url(#df-ios-wedge-bg)';
 
             const textColor = isHovered
               ? theme === 'retro'
@@ -324,9 +373,15 @@ export const RadialDial: React.FC<RadialDialProps> = ({
                 <path
                   d={pathD}
                   fill={fillColor}
-                  stroke={isHovered && theme === 'glass' ? accent : 'var(--dial-wedge-stroke)'}
-                  strokeWidth={theme === 'retro' ? 2.5 : isHovered ? 2 : 1.15}
-                  style={{ transition: 'fill 120ms ease, stroke 120ms ease' }}
+                  stroke={
+                    theme === 'retro'
+                      ? 'var(--dial-wedge-stroke)'
+                      : isHovered
+                        ? accent
+                        : 'url(#df-ios-rim)'
+                  }
+                  strokeWidth={theme === 'retro' ? 2.5 : isHovered ? 2 : 1.25}
+                  style={{ transition: 'fill 140ms ease, stroke 140ms ease' }}
                 />
 
                 {/* Retro hatch overlay when hovered */}
@@ -334,14 +389,22 @@ export const RadialDial: React.FC<RadialDialProps> = ({
                   <path d={pathD} fill="url(#df-retro-hatch)" pointerEvents="none" />
                 )}
 
-                {/* Glass top accent indicator arc */}
+                {/* Glass top specular liquid highlight + accent arc */}
                 {theme === 'glass' && (
-                  <path
-                    d={describeArcWedge(CX, CY, rOut - 3.5, rOut - 0.5, startAngle + 3, endAngle - 3)}
-                    fill={accent}
-                    opacity={isHovered ? 0.95 : 0.35}
-                    pointerEvents="none"
-                  />
+                  <>
+                    <path
+                      d={describeArcWedge(CX, CY, rOut - 10, rOut - 2, startAngle + 5, endAngle - 5)}
+                      fill="url(#df-ios-lens-gloss)"
+                      opacity={isHovered ? 0.52 : 0.28}
+                      pointerEvents="none"
+                    />
+                    <path
+                      d={describeArcWedge(CX, CY, rOut - 3.5, rOut - 0.6, startAngle + 4, endAngle - 4)}
+                      fill={accent}
+                      opacity={isHovered ? 1 : 0.48}
+                      pointerEvents="none"
+                    />
+                  </>
                 )}
 
                 {/* Small chevron dots indicating expandable sub-options */}
@@ -401,8 +464,10 @@ export const RadialDial: React.FC<RadialDialProps> = ({
                 const subFill = isSubHover
                   ? theme === 'retro'
                     ? '#fbbf24'
-                    : 'rgba(30, 41, 68, 0.98)'
-                  : 'var(--dial-sub-fill)';
+                    : 'url(#df-ios-wedge-hover)'
+                  : theme === 'retro'
+                    ? 'var(--dial-sub-fill)'
+                    : 'url(#df-ios-sub-bg)';
 
                 return (
                   <g
@@ -418,15 +483,21 @@ export const RadialDial: React.FC<RadialDialProps> = ({
                     <path
                       d={d}
                       fill={subFill}
-                      stroke={isSubHover && theme === 'glass' ? accent : 'var(--dial-wedge-stroke)'}
-                      strokeWidth={theme === 'retro' ? 2.4 : isSubHover ? 2 : 1.15}
-                      style={{ transition: 'fill 110ms ease, stroke 110ms ease' }}
+                      stroke={
+                        theme === 'retro'
+                          ? 'var(--dial-wedge-stroke)'
+                          : isSubHover
+                            ? accent
+                            : 'url(#df-ios-rim)'
+                      }
+                      strokeWidth={theme === 'retro' ? 2.4 : isSubHover ? 2 : 1.2}
+                      style={{ transition: 'fill 120ms ease, stroke 120ms ease' }}
                     />
                     {theme === 'glass' && (
                       <path
-                        d={describeArcWedge(CX, CY, S_IN, S_IN + 3, a0 + 1.5, a1 - 1.5)}
+                        d={describeArcWedge(CX, CY, S_IN, S_IN + 3.2, a0 + 1.5, a1 - 1.5)}
                         fill={accent}
-                        opacity={isSubHover ? 1 : 0.45}
+                        opacity={isSubHover ? 1 : 0.52}
                         pointerEvents="none"
                       />
                     )}
@@ -467,10 +538,33 @@ export const RadialDial: React.FC<RadialDialProps> = ({
               cy={CY}
               r={HUB_R}
               fill={theme === 'glass' ? 'url(#df-glass-hub)' : 'var(--dial-hub-fill)'}
-              stroke={theme === 'glass' ? hubAccent : '#18181b'}
-              strokeWidth={theme === 'retro' ? 3 : 2}
+              stroke={theme === 'glass' ? 'url(#df-ios-rim)' : '#18181b'}
+              strokeWidth={theme === 'retro' ? 3 : 1.8}
               opacity="0.98"
             />
+            {theme === 'glass' && (
+              <g pointerEvents="none">
+                {/* Refractive inner accent rim */}
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r={HUB_R - 2.5}
+                  fill="none"
+                  stroke={hubAccent}
+                  strokeWidth="1.2"
+                  opacity="0.55"
+                />
+                {/* Convex Apple Liquid Glass top specular dome sheen */}
+                <ellipse
+                  cx={CX}
+                  cy={CY - 28}
+                  rx={42}
+                  ry={24}
+                  fill="url(#df-ios-lens-gloss)"
+                  opacity="0.62"
+                />
+              </g>
+            )}
             {theme === 'retro' && (
               <g pointerEvents="none">
                 {retroTicks.map((t) => (
@@ -547,15 +641,15 @@ export const RadialDial: React.FC<RadialDialProps> = ({
                   width={56}
                   height={18}
                   rx={theme === 'retro' ? 3 : 9}
-                  fill={theme === 'retro' ? '#f4f0e6' : 'rgba(255,255,255,0.1)'}
-                  stroke={theme === 'retro' ? '#fbbf24' : 'rgba(255,255,255,0.18)'}
+                  fill={theme === 'retro' ? '#f4f0e6' : 'rgba(255,255,255,0.18)'}
+                  stroke={theme === 'retro' ? '#fbbf24' : 'rgba(255,255,255,0.40)'}
                   strokeWidth={1}
                 />
                 <text
                   x={CX}
                   y={CY + 30.5}
                   textAnchor="middle"
-                  fill={theme === 'retro' ? '#18181b' : '#cbd5e1'}
+                  fill={theme === 'retro' ? '#18181b' : '#ffffff'}
                   fontSize={8.5}
                   fontWeight={700}
                   letterSpacing="0.06em"

@@ -379,11 +379,17 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
           <div
             className="w-9 h-9 flex items-center justify-center"
             style={{
-              background: theme === 'retro' ? '#fbbf24' : 'linear-gradient(135deg, #38bdf8, #a78bfa)',
-              border: theme === 'retro' ? '2.5px solid #18181b' : '1px solid rgba(255,255,255,0.2)',
+              background:
+                theme === 'retro'
+                  ? '#fbbf24'
+                  : 'linear-gradient(145deg, rgba(90,200,250,0.92), rgba(10,132,255,0.88) 55%, rgba(191,90,242,0.90))',
+              border: theme === 'retro' ? '2.5px solid #18181b' : '1px solid rgba(255,255,255,0.52)',
               borderRadius: theme === 'retro' ? 6 : 12,
-              boxShadow: theme === 'retro' ? '3px 3px 0 #18181b' : '0 8px 24px rgba(56,189,248,0.28)',
-              color: theme === 'retro' ? '#18181b' : '#08101c',
+              boxShadow:
+                theme === 'retro'
+                  ? '3px 3px 0 #18181b'
+                  : '0 8px 24px rgba(10,132,255,0.38), inset 0 1px 0 rgba(255,255,255,0.62)',
+              color: theme === 'retro' ? '#18181b' : '#ffffff',
             }}
           >
             <Disc3 size={20} strokeWidth={2.5} />
@@ -398,23 +404,35 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
           </div>
         </div>
 
-        {/* Live Theme Switcher */}
+        {/* Live Theme Switcher (iOS Segmented Control in Glass mode) */}
         <div
           className="flex items-center p-1 gap-1"
           style={{
-            background: theme === 'retro' ? '#dfd9ca' : 'rgba(255,255,255,0.06)',
-            border: `var(--border-width) solid var(--card-border)`,
-            borderRadius: theme === 'retro' ? 6 : 14,
+            background: theme === 'retro' ? '#dfd9ca' : 'rgba(255, 255, 255, 0.12)',
+            border: `var(--border-width) solid ${theme === 'retro' ? 'var(--card-border)' : 'rgba(255,255,255,0.24)'}`,
+            borderRadius: theme === 'retro' ? 6 : 999,
+            boxShadow:
+              theme === 'retro'
+                ? 'none'
+                : 'inset 0 1px 1px rgba(255,255,255,0.32), 0 8px 24px rgba(0,0,0,0.22)',
+            backdropFilter: theme === 'retro' ? 'none' : 'blur(24px) saturate(180%)',
           }}
         >
           <button
             onClick={() => updateSetting('theme', 'glass')}
-            className="px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+            className="px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
             style={{
-              borderRadius: theme === 'retro' ? 4 : 10,
-              background: theme === 'glass' ? 'rgba(56, 189, 248, 0.22)' : 'transparent',
-              color: theme === 'glass' ? '#e0f2fe' : 'var(--text-secondary)',
-              border: theme === 'glass' ? '1px solid rgba(56,189,248,0.5)' : '1px solid transparent',
+              borderRadius: theme === 'retro' ? 4 : 999,
+              background:
+                theme === 'glass'
+                  ? 'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.16) 100%)'
+                  : 'transparent',
+              color: theme === 'glass' ? '#ffffff' : 'var(--text-secondary)',
+              border: theme === 'glass' ? '1px solid rgba(255,255,255,0.44)' : '1px solid transparent',
+              boxShadow:
+                theme === 'glass'
+                  ? 'inset 0 1px 0 rgba(255,255,255,0.65), 0 4px 12px rgba(0,0,0,0.18)'
+                  : 'none',
             }}
           >
             <Palette size={13} /> Glass UI
@@ -497,6 +515,16 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
               borderStyle: dragging ? 'dashed' : 'solid',
             }}
           >
+            {/* Soft luminous prism backdrop behind dial in Glass UI */}
+            {theme === 'glass' && (
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(circle at 50% 48%, rgba(90, 200, 250, 0.18) 0%, rgba(191, 90, 242, 0.12) 32%, transparent 66%)',
+                }}
+              />
+            )}
             <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between gap-2 pointer-events-none">
               <span
                 className="px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
@@ -601,8 +629,11 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                     border: `${theme === 'retro' ? '2.5px' : '1.5px'} solid ${
                       recordingHk ? 'var(--accent-image)' : 'var(--card-border)'
                     }`,
-                    borderRadius: theme === 'retro' ? 4 : 10,
-                    boxShadow: theme === 'retro' ? '3px 3px 0 #18181b' : 'none',
+                    borderRadius: theme === 'retro' ? 4 : 999,
+                    boxShadow:
+                      theme === 'retro'
+                        ? '3px 3px 0 #18181b'
+                        : 'inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 14px rgba(0,0,0,0.18)',
                     color: recordingHk ? 'var(--text-primary)' : 'var(--accent-image)',
                     fontFamily: 'var(--font-mono)',
                   }}

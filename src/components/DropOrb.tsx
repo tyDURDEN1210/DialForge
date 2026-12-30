@@ -56,10 +56,16 @@ export const DropOrb: React.FC<DropOrbProps> = ({ theme }) => {
             ? 'var(--accent-image)'
             : theme === 'retro'
               ? '#f4f0e6'
-              : 'rgba(13, 19, 34, 0.88)',
-          border: theme === 'retro' ? '3px solid #18181b' : `1.5px solid ${dragging ? '#38bdf8' : 'rgba(255,255,255,0.24)'}`,
-          boxShadow: theme === 'retro' ? '4px 4px 0 #18181b' : '0 12px 28px rgba(0,0,0,0.5)',
-          color: theme === 'retro' ? '#18181b' : '#f1f5f9',
+              : 'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.42) 0%, rgba(42,60,104,0.82) 52%, rgba(14,22,42,0.92) 100%)',
+          border:
+            theme === 'retro'
+              ? '3px solid #18181b'
+              : `1.5px solid ${dragging ? '#5ac8fa' : 'rgba(255,255,255,0.48)'}`,
+          boxShadow:
+            theme === 'retro'
+              ? '4px 4px 0 #18181b'
+              : '0 14px 34px rgba(0,0,0,0.48), inset 0 2px 3px rgba(255,255,255,0.52), inset 0 -2px 6px rgba(10,132,255,0.28)',
+          color: theme === 'retro' ? '#18181b' : '#ffffff',
           transform: dragging ? 'scale(1.12)' : 'scale(1)',
         }}
       >
