@@ -20,9 +20,12 @@ function subscribe<T>(channel: string, cb: (data: T) => void): () => void {
 const api: DialForgeAPI = {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:update', patch),
+  getAppVersion: () => ipcRenderer.invoke('app:version'),
   getModelStatus: () => ipcRenderer.invoke('models:status'),
+  downloadFfmpeg: () => ipcRenderer.invoke('models:downloadFfmpeg'),
   downloadRealEsrgan: () => ipcRenderer.invoke('models:downloadEsrgan'),
   preloadWhisperModel: (modelId: WhisperModelId) => ipcRenderer.invoke('models:preloadWhisper', modelId),
+  downloadAllEngines: () => ipcRenderer.invoke('models:downloadAll'),
   onModelProgress: (cb) => subscribe('models:progress', cb),
 
   getDialFiles: () => ipcRenderer.invoke('dial:getFiles'),

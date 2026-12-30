@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
@@ -31,8 +31,44 @@ function findExecutableOnPath(exeName: string): string | null {
   }
 }
 
+function findFileRecursive(rootDir: string, targetName: string, maxDepth = 3): string | null {
+  if (!existsSync(rootDir) || maxDepth < 0) return null;
+  const lower = targetName.toLowerCase();
+  try {
+    const entries = readdirSync(rootDir, { withFileTypes: true });
+    for (const e of entries) {
+      if (e.isFile() && e.name.toLowerCase() === lower) {
+        return path.join(rootDir, e.name);
+      }
+    }
+    if (maxDepth > 0) {
+      for (const e of entries) {
+        if (e.isDirectory()) {
+          const found = findFileRecursive(path.join(rootDir, e.name), targetName, maxDepth - 1);
+          if (found) return found;
+        }
+      }
+    }
+  } catch {
+    // ignore inaccessible dirs
+  }
+  return null;
+}
+
 export function resolveFfmpeg(customPath?: string): string | null {
   if (customPath && existsSync(customPath)) return customPath;
+
+  // Check managed app-data FFmpeg first (zero pre-install required)
+  try {
+    const managedRoot = path.join(getEnginesDir(false), 'ffmpeg');
+    const direct = path.join(managedRoot, 'bin', 'ffmpeg.exe');
+    if (existsSync(direct)) return direct;
+    const found = findFileRecursive(managedRoot, 'ffmpeg.exe', 3);
+    if (found) return found;
+  } catch {
+    // ignore
+  }
+
   const onPath = findExecutableOnPath('ffmpeg');
   if (onPath) return onPath;
 
@@ -40,7 +76,6 @@ export function resolveFfmpeg(customPath?: string): string | null {
   const wingetPkgRoot = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
   if (existsSync(wingetPkgRoot)) {
     try {
-      const { readdirSync } = require('node:fs');
       for (const entry of readdirSync(wingetPkgRoot)) {
         if (/ffmpeg/i.test(entry)) {
           const pkgDir = path.join(wingetPkgRoot, entry);

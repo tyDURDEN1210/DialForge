@@ -7,6 +7,11 @@ import { getEnginesDir, getModelsDir, resolveFfmpeg, resolveMagick, resolveRealE
 const REALESRGAN_URL =
   'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip';
 
+const FFMPEG_URLS = [
+  'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip',
+  'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
+];
+
 const WHISPER_META: Array<{ id: WhisperModelId; label: string; sizeLabel: string }> = [
   { id: 'onnx-community/whisper-tiny.en', label: 'Tiny English', sizeLabel: '~40 MB' },
   { id: 'onnx-community/whisper-tiny', label: 'Tiny Multi', sizeLabel: '~45 MB' },
@@ -14,7 +19,7 @@ const WHISPER_META: Array<{ id: WhisperModelId; label: string; sizeLabel: string
   { id: 'onnx-community/whisper-small', label: 'Small', sizeLabel: '~250 MB' },
 ];
 
-function isWhisperInstalled(modelId: WhisperModelId): boolean {
+export function isWhisperInstalled(modelId: WhisperModelId): boolean {
   const dir = path.join(getModelsDir(), modelId.replace('/', path.sep));
   if (existsSync(dir)) {
     try {
@@ -58,7 +63,7 @@ function downloadFileWithRedirects(
   url: string,
   destPath: string,
   onProgress: (percent: number) => void,
-  redirectsLeft = 5,
+  redirectsLeft = 6,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const req = https.get(url, { headers: { 'User-Agent': 'DialForge/1.0' } }, (res) => {
@@ -79,7 +84,7 @@ function downloadFileWithRedirects(
       const file = createWriteStream(destPath);
       res.on('data', (chunk: Buffer) => {
         received += chunk.length;
-        if (total > 0) onProgress(Math.min(95, (received / total) * 95));
+        if (total > 0) onProgress(Math.min(94, (received / total) * 94));
       });
       res.pipe(file);
       file.on('finish', () => {
@@ -92,11 +97,59 @@ function downloadFileWithRedirects(
   });
 }
 
+export async function downloadFfmpeg(
+  onProgress: (percent: number, stage: string) => void,
+): Promise<{ ok: boolean; error?: string }> {
+  const enginesDir = getEnginesDir(true);
+  const destDir = path.join(enginesDir, 'ffmpeg');
+  const tmpZip = path.join(enginesDir, 'ffmpeg-win.zip');
+
+  try {
+    mkdirSync(destDir, { recursive: true });
+    let lastErr: unknown = null;
+
+    for (let i = 0; i < FFMPEG_URLS.length; i++) {
+      const url = FFMPEG_URLS[i];
+      try {
+        rmSync(tmpZip, { force: true });
+        onProgress(3, i === 0 ? 'Downloading FFmpeg (Audio/Video)...' : 'Trying mirror for FFmpeg...');
+        await downloadFileWithRedirects(url, tmpZip, (p) => {
+          onProgress(p, `Downloading FFmpeg... ${Math.round(p)}%`);
+        });
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    if (lastErr) throw lastErr;
+
+    onProgress(95, 'Extracting FFmpeg...');
+    const tar = await runProcess('tar.exe', ['-xf', tmpZip, '-C', destDir]);
+    if (tar.code !== 0) {
+      throw new Error(`FFmpeg extraction failed: ${tar.stderr || tar.stdout}`);
+    }
+    rmSync(tmpZip, { force: true });
+
+    const resolved = resolveFfmpeg();
+    if (!resolved) {
+      throw new Error('FFmpeg extracted, but ffmpeg.exe was not found.');
+    }
+
+    onProgress(100, 'FFmpeg installed!');
+    return { ok: true };
+  } catch (err) {
+    rmSync(tmpZip, { force: true });
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export async function downloadRealEsrgan(
   onProgress: (percent: number, stage: string) => void,
 ): Promise<{ ok: boolean; error?: string }> {
-  const destDir = path.join(getEnginesDir(), 'realesrgan');
-  const tmpZip = path.join(getEnginesDir(), 'realesrgan-win.zip');
+  const destDir = path.join(getEnginesDir(true), 'realesrgan');
+  const tmpZip = path.join(getEnginesDir(true), 'realesrgan-win.zip');
   try {
     mkdirSync(destDir, { recursive: true });
     onProgress(5, 'Downloading Real-ESRGAN (Vulkan AI)...');
@@ -115,4 +168,59 @@ export async function downloadRealEsrgan(
     rmSync(tmpZip, { force: true });
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+export async function downloadAllMissingEngines(
+  activeWhisper: WhisperModelId,
+  customFfmpegPath: string | undefined,
+  installWhisper: (modelId: WhisperModelId, onStep: (stage: string, percent: number) => void) => Promise<void>,
+  onProgress: (percent: number, stage: string) => void,
+): Promise<{ ok: boolean; installed: string[]; errors: string[] }> {
+  const tasks: Array<{ name: string; run: (stepCb: (pct: number, stage: string) => void) => Promise<{ ok: boolean; error?: string }> }> = [];
+
+  if (!resolveFfmpeg(customFfmpegPath)) {
+    tasks.push({ name: 'FFmpeg', run: (cb) => downloadFfmpeg(cb) });
+  }
+  if (!isWhisperInstalled(activeWhisper)) {
+    tasks.push({
+      name: 'Whisper AI',
+      run: async (cb) => {
+        try {
+          await installWhisper(activeWhisper, (stage, pct) => cb(pct, stage));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : String(err) };
+        }
+      },
+    });
+  }
+  if (!resolveRealEsrgan()) {
+    tasks.push({ name: 'Real-ESRGAN', run: (cb) => downloadRealEsrgan(cb) });
+  }
+
+  if (tasks.length === 0) {
+    onProgress(100, 'All offline engines are already installed!');
+    return { ok: true, installed: [], errors: [] };
+  }
+
+  const installed: string[] = [];
+  const errors: string[] = [];
+
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
+    const prefix = `[${i + 1}/${tasks.length}]`;
+    const basePct = (i / tasks.length) * 100;
+    const span = 100 / tasks.length;
+
+    const res = await task.run((pct, stage) => {
+      const overall = Math.min(99, Math.round(basePct + (Math.max(0, Math.min(100, pct)) / 100) * span));
+      onProgress(overall, `${prefix} ${stage}`);
+    });
+
+    if (res.ok) installed.push(task.name);
+    else errors.push(`${task.name}: ${res.error || 'Failed'}`);
+  }
+
+  onProgress(100, errors.length === 0 ? `Installed: ${installed.join(', ')}` : `Finished with ${errors.length} issue(s)`);
+  return { ok: errors.length === 0, installed, errors };
 }

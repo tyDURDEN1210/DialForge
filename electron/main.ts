@@ -23,7 +23,7 @@ import type {
 import { getSettings, initSettingsStore, updateSettings } from './settingsStore';
 import { NativeHelper, type SelectionSnapshot } from './nativeHelper';
 import { registerContextMenu, unregisterContextMenu } from './contextMenu';
-import { downloadRealEsrgan, getModelStatus } from './modelManager';
+import { downloadAllMissingEngines, downloadFfmpeg, downloadRealEsrgan, getModelStatus } from './modelManager';
 import { inspectFilePaths } from './utils';
 import { runDialAction } from './jobRunner';
 import { getWhisperPipeline } from './engines/transcribeEngine';
@@ -522,9 +522,17 @@ function registerIpc(): void {
     return next;
   });
 
+  ipcMain.handle('app:version', () => app.getVersion());
+
   ipcMain.handle('models:status', () => {
     const s = getSettings();
     return getModelStatus(s.whisperModel, s.ffmpegPath);
+  });
+
+  ipcMain.handle('models:downloadFfmpeg', async () => {
+    return downloadFfmpeg((percent, stage) => {
+      broadcast('models:progress', { target: 'FFmpeg', percent, stage });
+    });
   });
 
   ipcMain.handle('models:downloadEsrgan', async () => {
@@ -543,6 +551,20 @@ function registerIpc(): void {
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
+  });
+
+  ipcMain.handle('models:downloadAll', async () => {
+    const s = getSettings();
+    return downloadAllMissingEngines(
+      s.whisperModel,
+      s.ffmpegPath,
+      async (modelId, onStep) => {
+        await getWhisperPipeline(modelId, onStep);
+      },
+      (percent, stage) => {
+        broadcast('models:progress', { target: 'All Engines', percent, stage });
+      },
+    );
   });
 
   ipcMain.handle('dial:getFiles', () => currentDialFiles);

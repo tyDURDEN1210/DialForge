@@ -148,6 +148,7 @@ export const SettingsApp: React.FC = () => {
     ffmpegPath: '',
   });
   const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null);
+  const [appVersion, setAppVersion] = useState('1.0.1');
   const [activePresetId, setActivePresetId] = useState<string>('img-1');
   const [sandboxFiles, setSandboxFiles] = useState<FileItem[]>(PRESETS[0].files);
   const [sandboxReal, setSandboxReal] = useState(false);
@@ -265,6 +266,9 @@ export const SettingsApp: React.FC = () => {
   useEffect(() => {
     if (!window.dialforge) return;
     window.dialforge.getSettings().then((s) => setSettings(s));
+    window.dialforge.getAppVersion().then((v) => {
+      if (v) setAppVersion(v);
+    });
     refreshModels();
     const unsubModel = window.dialforge.onModelProgress((p) => {
       setDlState(p);
@@ -328,9 +332,22 @@ export const SettingsApp: React.FC = () => {
     }
   };
 
+  const handleDownloadFfmpeg = async () => {
+    if (!window.dialforge) return;
+    setDlState({ target: 'FFmpeg', percent: 2, stage: 'Downloading FFmpeg...' });
+    const res = await window.dialforge.downloadFfmpeg();
+    if (!res.ok) {
+      setDlState(null);
+      setActionMsg(res.error || 'FFmpeg download failed.');
+    } else {
+      setActionMsg('FFmpeg installed for Audio/Video & Whisper!');
+      refreshModels();
+    }
+  };
+
   const handleDownloadEsrgan = async () => {
     if (!window.dialforge) return;
-    setDlState({ target: 'Real-ESRGAN', percent: 2, stage: 'Starting download...' });
+    setDlState({ target: 'Real-ESRGAN', percent: 2, stage: 'Downloading Real-ESRGAN...' });
     const res = await window.dialforge.downloadRealEsrgan();
     if (!res.ok) {
       setDlState(null);
@@ -353,6 +370,30 @@ export const SettingsApp: React.FC = () => {
       refreshModels();
     }
   };
+
+  const handleDownloadAll = async () => {
+    if (!window.dialforge) return;
+    setDlState({ target: 'All Engines', percent: 2, stage: 'Checking missing engines...' });
+    const res = await window.dialforge.downloadAllEngines();
+    setTimeout(() => {
+      setDlState(null);
+      refreshModels();
+    }, 900);
+    if (res.ok) {
+      setActionMsg(res.installed.length ? `Installed: ${res.installed.join(', ')}` : 'All offline engines are already ready!');
+    } else {
+      setActionMsg(`Completed with issues: ${res.errors.join(' | ')}`);
+    }
+  };
+
+  const activeWhisperInstalled = Boolean(
+    modelStatus?.whisperModels.find((w) => w.id === settings.whisperModel)?.installed,
+  );
+  const missingCount = modelStatus
+    ? (modelStatus.ffmpeg.available ? 0 : 1) +
+      (activeWhisperInstalled ? 0 : 1) +
+      (modelStatus.realEsrgan.installed ? 0 : 1)
+    : 3;
 
   return (
     <div className="w-screen h-screen df-app-bg flex flex-col overflow-hidden">
@@ -394,7 +435,7 @@ export const SettingsApp: React.FC = () => {
             boxShadow: '2px 2px 0 rgba(24,24,27,0.3)',
           }}
         >
-          v1.0.0 · Offline
+          v{appVersion} · Offline
         </span>
       </header>
 
@@ -662,17 +703,17 @@ export const SettingsApp: React.FC = () => {
             </div>
           </div>
 
-          {/* Offline AI Transcription (Whisper) */}
-          <div className="df-card p-3.5 space-y-2.5">
+          {/* Offline AI Transcription Model Picker */}
+          <div className="df-card p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Mic size={15} className="shrink-0" style={{ color: 'var(--accent-audio)' }} />
                 <h2 className="text-xs font-extrabold truncate df-retro-caps">
-                  Offline Audio Transcription
+                  Whisper Transcription Model
                 </h2>
               </div>
               <span className="text-[10px] font-bold whitespace-nowrap shrink-0" style={{ color: 'var(--accent-audio)' }}>
-                Whisper ONNX
+                ONNX
               </span>
             </div>
 
@@ -703,58 +744,113 @@ export const SettingsApp: React.FC = () => {
                 );
               })}
             </div>
-
-            <button
-              onClick={handlePreloadWhisper}
-              className="df-btn w-full py-1.5 text-[11px] font-bold flex items-center justify-center gap-1.5"
-              disabled={!isElectron || Boolean(dlState)}
-            >
-              <Download size={12} /> Pre-download Selected Whisper Model
-            </button>
           </div>
 
-          {/* Local Engines Status */}
-          <div className="df-card p-3.5 space-y-2">
-            <div className="flex items-center gap-2">
-              <Cpu size={15} style={{ color: 'var(--accent-video)' }} />
-              <h2 className="text-xs font-extrabold df-retro-caps">
-                Local Processing Engines
-              </h2>
+          {/* All Offline Engines & AI Downloader */}
+          <div className="df-card p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Cpu size={15} style={{ color: 'var(--accent-video)' }} />
+                <h2 className="text-xs font-extrabold df-retro-caps">
+                  Offline Engines & AI
+                </h2>
+              </div>
+              <span className="text-[9.5px] font-bold" style={{ color: missingCount === 0 && modelStatus ? 'var(--accent-pdf)' : 'var(--text-muted)' }}>
+                {modelStatus ? (missingCount === 0 ? 'ALL READY' : `${missingCount} MISSING`) : '3 PACKS'}
+              </span>
             </div>
 
             <div className="space-y-1.5 text-[11px]">
-              <div className="flex items-center justify-between">
-                <span style={{ color: 'var(--text-secondary)' }}>FFmpeg (Audio/Video)</span>
-                <span className="font-bold" style={{ color: modelStatus?.ffmpeg.available ? 'var(--accent-pdf)' : 'var(--accent-archive)' }}>
-                  {modelStatus ? (modelStatus.ffmpeg.available ? 'Detected' : 'Missing') : '—'}
-                </span>
+              {/* FFmpeg */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold leading-tight">FFmpeg</div>
+                  <div className="text-[9.5px]" style={{ color: 'var(--text-muted)' }}>Audio, Video & Decode</div>
+                </div>
+                {modelStatus?.ffmpeg.available ? (
+                  <span className="font-bold text-[10.5px] shrink-0 flex items-center gap-1" style={{ color: 'var(--accent-pdf)' }}>
+                    <CheckCircle2 size={12} /> Ready
+                  </span>
+                ) : (
+                  <button
+                    onClick={handleDownloadFfmpeg}
+                    disabled={!isElectron || Boolean(dlState)}
+                    className="df-btn px-2 py-0.5 text-[10px] font-bold shrink-0"
+                  >
+                    Install
+                  </button>
+                )}
               </div>
-              <div className="flex items-center justify-between">
-                <span style={{ color: 'var(--text-secondary)' }}>ImageMagick (ICO/HEIC/PDF)</span>
-                <span className="font-bold" style={{ color: modelStatus?.magick.available ? 'var(--accent-pdf)' : 'var(--accent-video)' }}>
+
+              {/* Whisper AI */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold leading-tight">
+                    Whisper ({WHISPER_CHOICES.find((w) => w.id === settings.whisperModel)?.label})
+                  </div>
+                  <div className="text-[9.5px]" style={{ color: 'var(--text-muted)' }}>Offline Speech → TXT/SRT</div>
+                </div>
+                {activeWhisperInstalled ? (
+                  <span className="font-bold text-[10.5px] shrink-0 flex items-center gap-1" style={{ color: 'var(--accent-pdf)' }}>
+                    <CheckCircle2 size={12} /> Ready
+                  </span>
+                ) : (
+                  <button
+                    onClick={handlePreloadWhisper}
+                    disabled={!isElectron || Boolean(dlState)}
+                    className="df-btn px-2 py-0.5 text-[10px] font-bold shrink-0"
+                  >
+                    Install
+                  </button>
+                )}
+              </div>
+
+              {/* Real-ESRGAN */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold leading-tight">Real-ESRGAN</div>
+                  <div className="text-[9.5px]" style={{ color: 'var(--text-muted)' }}>2×/4× GPU Image Upscale</div>
+                </div>
+                {modelStatus?.realEsrgan.installed ? (
+                  <span className="font-bold text-[10.5px] shrink-0 flex items-center gap-1" style={{ color: 'var(--accent-pdf)' }}>
+                    <CheckCircle2 size={12} /> Ready
+                  </span>
+                ) : (
+                  <button
+                    onClick={handleDownloadEsrgan}
+                    disabled={!isElectron || Boolean(dlState)}
+                    className="df-btn px-2 py-0.5 text-[10px] font-bold shrink-0"
+                  >
+                    Install
+                  </button>
+                )}
+              </div>
+
+              {/* ImageMagick optional */}
+              <div className="flex items-center justify-between gap-2 pt-0.5 border-t" style={{ borderColor: 'rgba(24,24,27,0.12)' }}>
+                <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>ImageMagick (HEIC/ICO opt.)</span>
+                <span className="font-bold text-[10px]" style={{ color: modelStatus?.magick.available ? 'var(--accent-pdf)' : 'var(--text-muted)' }}>
                   {modelStatus ? (modelStatus.magick.available ? 'Detected' : 'Optional') : '—'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span style={{ color: 'var(--text-secondary)' }}>Real-ESRGAN (AI Upscale)</span>
-                <span className="font-bold" style={{ color: modelStatus?.realEsrgan.installed ? 'var(--accent-pdf)' : 'var(--accent-video)' }}>
-                  {modelStatus?.realEsrgan.installed ? 'Installed' : 'Lanczos Fallback'}
                 </span>
               </div>
             </div>
 
-            {!modelStatus?.realEsrgan.installed && (
+            {(!modelStatus || missingCount > 0) && (
               <button
-                onClick={handleDownloadEsrgan}
-                className="df-btn w-full py-1.5 text-[11px] font-bold flex items-center justify-center gap-1.5"
+                onClick={handleDownloadAll}
+                className="df-btn w-full py-1.5 text-[11px] font-extrabold flex items-center justify-center gap-1.5"
+                style={{
+                  background: '#fbbf24',
+                  color: '#18181b',
+                }}
                 disabled={!isElectron || Boolean(dlState)}
               >
-                <Download size={12} /> Install Real-ESRGAN GPU Upscaler
+                <Download size={12} /> Download All Missing Engines
               </button>
             )}
 
             {dlState && (
-              <div className="pt-1">
+              <div className="pt-0.5">
                 <div className="flex justify-between text-[10px] mb-1" style={{ color: 'var(--text-secondary)' }}>
                   <span className="truncate">{dlState.stage}</span>
                   <span>{Math.round(dlState.percent)}%</span>

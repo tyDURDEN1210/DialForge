@@ -162,9 +162,12 @@ export interface UpdateInfo {
 export interface DialForgeAPI {
   getSettings: () => Promise<AppSettings>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
+  getAppVersion: () => Promise<string>;
   getModelStatus: () => Promise<ModelStatus>;
+  downloadFfmpeg: () => Promise<{ ok: boolean; error?: string }>;
   downloadRealEsrgan: () => Promise<{ ok: boolean; error?: string }>;
   preloadWhisperModel: (modelId: WhisperModelId) => Promise<{ ok: boolean; error?: string }>;
+  downloadAllEngines: () => Promise<{ ok: boolean; installed: string[]; errors: string[] }>;
   onModelProgress: (cb: (data: { target: string; percent: number; stage: string }) => void) => () => void;
 
   getDialFiles: () => Promise<FileItem[]>;
