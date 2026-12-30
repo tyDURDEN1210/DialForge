@@ -13,20 +13,14 @@ import {
   Layers,
   Mic,
   MousePointerClick,
-  Palette,
   RotateCcw,
   Sparkles,
   CheckCircle2,
   Archive,
 } from 'lucide-react';
-import type { AppSettings, FileItem, ModelStatus, ThemeMode, WhisperModelId } from '../shared/types';
+import type { AppSettings, FileItem, ModelStatus, WhisperModelId } from '../shared/types';
 import { buildFileItem, formatBytes } from '../shared/dialResolver';
 import { RadialDial } from './RadialDial';
-
-interface SettingsAppProps {
-  theme: ThemeMode;
-  onSetTheme: (theme: ThemeMode) => void;
-}
 
 interface PresetGroup {
   id: string;
@@ -136,17 +130,15 @@ function formatKeyLabel(e: KeyboardEvent): string | null {
     ArrowRight: 'Right',
     CapsLock: 'CapsLock',
   };
-  if (map[code]) return map[code];
-  return null;
+  return map[code] || null;
 }
 
 function isFunctionKey(label: string | null): boolean {
   return Boolean(label && /^F([1-9]|1[0-2])$/.test(label));
 }
 
-export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) => {
+export const SettingsApp: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>({
-    theme,
     hotkey: 'Alt+Q',
     outputMode: 'same_folder',
     subfolderName: 'Converted',
@@ -177,6 +169,13 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
     heldModsRef.current.clear();
     maxModsRef.current = [];
     window.dialforge?.resumeHotkey();
+  }, []);
+
+  const updateSetting = React.useCallback(async <K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
+    setSettings((prev) => ({ ...prev, [key]: val }));
+    if (!window.dialforge) return;
+    const next = await window.dialforge.updateSettings({ [key]: val });
+    setSettings(next);
   }, []);
 
   useEffect(() => {
@@ -229,8 +228,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
         return;
       }
 
-      const combo = [...mods, keyLabel].join('+');
-      commitCombo(combo);
+      commitCombo([...mods, keyLabel].join('+'));
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
@@ -243,7 +241,6 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
       if (e.metaKey) mods.push('Win');
       heldModsRef.current = new Set(mods);
 
-      // Allow modifier-only combo like Ctrl+Alt or Ctrl+Shift on release
       if (mods.length === 0 && maxModsRef.current.length >= 2) {
         commitCombo(maxModsRef.current.join('+'));
       } else {
@@ -257,7 +254,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
     };
-  }, [recordingHk, stopRecording]);
+  }, [recordingHk, stopRecording, updateSetting]);
 
   const refreshModels = async () => {
     if (!window.dialforge) return;
@@ -286,17 +283,6 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
       unsubHk();
     };
   }, []);
-
-  const updateSetting = async <K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
-    setSettings((prev) => ({ ...prev, [key]: val }));
-    if (key === 'theme') {
-      onSetTheme(val as ThemeMode);
-      return;
-    }
-    if (!window.dialforge) return;
-    const next = await window.dialforge.updateSettings({ [key]: val });
-    setSettings(next);
-  };
 
   const handleToggleContextMenu = async () => {
     if (!window.dialforge) return;
@@ -363,7 +349,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
       setDlState(null);
       setActionMsg(res.error || 'Whisper model download failed.');
     } else {
-      setActionMsg(`Whisper model ready for offline transcription.`);
+      setActionMsg('Whisper model ready for offline transcription.');
       refreshModels();
     }
   };
@@ -379,23 +365,17 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
           <div
             className="w-9 h-9 flex items-center justify-center"
             style={{
-              background:
-                theme === 'retro'
-                  ? '#fbbf24'
-                  : 'linear-gradient(145deg, rgba(90,200,250,0.92), rgba(10,132,255,0.88) 55%, rgba(191,90,242,0.90))',
-              border: theme === 'retro' ? '2.5px solid #18181b' : '1px solid rgba(255,255,255,0.52)',
-              borderRadius: theme === 'retro' ? 6 : 12,
-              boxShadow:
-                theme === 'retro'
-                  ? '3px 3px 0 #18181b'
-                  : '0 8px 24px rgba(10,132,255,0.38), inset 0 1px 0 rgba(255,255,255,0.62)',
-              color: theme === 'retro' ? '#18181b' : '#ffffff',
+              background: '#fbbf24',
+              border: '2.5px solid #18181b',
+              borderRadius: 6,
+              boxShadow: '3px 3px 0 #18181b',
+              color: '#18181b',
             }}
           >
             <Disc3 size={20} strokeWidth={2.5} />
           </div>
           <div>
-            <h1 className={`text-base font-extrabold tracking-tight leading-none ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+            <h1 className="text-base font-extrabold tracking-tight leading-none df-retro-caps">
               DialForge
             </h1>
             <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
@@ -404,52 +384,18 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
           </div>
         </div>
 
-        {/* Live Theme Switcher (iOS Segmented Control in Glass mode) */}
-        <div
-          className="flex items-center p-1 gap-1"
+        <span
+          className="px-2.5 py-1 text-[10.5px] font-bold df-retro-caps"
           style={{
-            background: theme === 'retro' ? '#dfd9ca' : 'rgba(255, 255, 255, 0.12)',
-            border: `var(--border-width) solid ${theme === 'retro' ? 'var(--card-border)' : 'rgba(255,255,255,0.24)'}`,
-            borderRadius: theme === 'retro' ? 6 : 999,
-            boxShadow:
-              theme === 'retro'
-                ? 'none'
-                : 'inset 0 1px 1px rgba(255,255,255,0.32), 0 8px 24px rgba(0,0,0,0.22)',
-            backdropFilter: theme === 'retro' ? 'none' : 'blur(24px) saturate(180%)',
+            background: '#18181b',
+            color: '#fbbf24',
+            borderRadius: 4,
+            border: '2px solid #18181b',
+            boxShadow: '2px 2px 0 rgba(24,24,27,0.3)',
           }}
         >
-          <button
-            onClick={() => updateSetting('theme', 'glass')}
-            className="px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
-            style={{
-              borderRadius: theme === 'retro' ? 4 : 999,
-              background:
-                theme === 'glass'
-                  ? 'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.16) 100%)'
-                  : 'transparent',
-              color: theme === 'glass' ? '#ffffff' : 'var(--text-secondary)',
-              border: theme === 'glass' ? '1px solid rgba(255,255,255,0.44)' : '1px solid transparent',
-              boxShadow:
-                theme === 'glass'
-                  ? 'inset 0 1px 0 rgba(255,255,255,0.65), 0 4px 12px rgba(0,0,0,0.18)'
-                  : 'none',
-            }}
-          >
-            <Palette size={13} /> Glass UI
-          </button>
-          <button
-            onClick={() => updateSetting('theme', 'retro')}
-            className="px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
-            style={{
-              borderRadius: theme === 'retro' ? 4 : 10,
-              background: theme === 'retro' ? '#18181b' : 'transparent',
-              color: theme === 'retro' ? '#fbbf24' : 'var(--text-secondary)',
-              border: theme === 'retro' ? '1px solid #18181b' : '1px solid transparent',
-            }}
-          >
-            <Cpu size={13} /> Retro Style
-          </button>
-        </div>
+          v1.0.0 · Offline
+        </span>
       </header>
 
       {/* Main Split Layout */}
@@ -482,9 +428,9 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                     style={
                       active
                         ? {
-                            background: theme === 'retro' ? '#18181b' : 'rgba(56, 189, 248, 0.2)',
-                            color: theme === 'retro' ? '#fbbf24' : '#f0f9ff',
-                            borderColor: theme === 'retro' ? '#18181b' : 'rgba(56, 189, 248, 0.65)',
+                            background: '#18181b',
+                            color: '#fbbf24',
+                            borderColor: '#18181b',
                           }
                         : undefined
                     }
@@ -499,8 +445,8 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
               onClick={handlePickFiles}
               className="df-btn px-3 py-1 text-[11px] font-bold flex items-center gap-1.5"
               style={{
-                background: theme === 'retro' ? '#fbbf24' : 'rgba(167, 139, 250, 0.22)',
-                color: theme === 'retro' ? '#18181b' : '#f5f3ff',
+                background: '#fbbf24',
+                color: '#18181b',
               }}
             >
               <FolderUp size={13} /> Drop / Pick Files
@@ -515,41 +461,25 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
               borderStyle: dragging ? 'dashed' : 'solid',
             }}
           >
-            {/* Soft luminous prism backdrop behind dial in Glass UI */}
-            {theme === 'glass' && (
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(circle at 50% 48%, rgba(90, 200, 250, 0.18) 0%, rgba(191, 90, 242, 0.12) 32%, transparent 66%)',
-                }}
-              />
-            )}
             <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between gap-2 pointer-events-none">
               <span
                 className="px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
                 style={{
-                  background: sandboxReal
-                    ? 'var(--accent-pdf)'
-                    : theme === 'retro'
-                      ? '#18181b'
-                      : 'rgba(255,255,255,0.08)',
-                  color: sandboxReal ? '#072016' : theme === 'retro' ? '#f4f0e6' : 'var(--text-secondary)',
-                  borderRadius: theme === 'retro' ? 3 : 99,
+                  background: sandboxReal ? 'var(--accent-pdf)' : '#18181b',
+                  color: sandboxReal ? '#072016' : '#f4f0e6',
+                  borderRadius: 3,
                 }}
               >
                 {sandboxReal ? `LIVE • ${sandboxFiles.length} FILE(S)` : 'INTERACTIVE PREVIEW'}
               </span>
               <span className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                Hover wedges with dots to fan out sub-arcs · Press T to flip theme
+                Hover wedges with dots to fan out sub-arcs
               </span>
             </div>
 
             <RadialDial
               files={sandboxFiles}
-              theme={theme}
               embedded
-              onToggleTheme={() => onSetTheme(theme === 'glass' ? 'retro' : 'glass')}
               onExecute={(actionId, params, label, requiresReorder) => {
                 if (sandboxReal && window.dialforge) {
                   window.dialforge.executeAction({
@@ -567,7 +497,6 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
               }}
             />
 
-            {/* Status line */}
             <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 text-[11px]">
               <span className="truncate font-medium" style={{ color: 'var(--text-secondary)' }}>
                 {actionMsg ||
@@ -591,7 +520,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
           <div className="df-card p-3.5 space-y-2.5">
             <div className="flex items-center gap-2">
               <Keyboard size={15} style={{ color: 'var(--accent-image)' }} />
-              <h2 className={`text-xs font-extrabold ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+              <h2 className="text-xs font-extrabold df-retro-caps">
                 Triggers & Output
               </h2>
             </div>
@@ -619,23 +548,11 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                   }}
                   className="flex-1 px-3 py-2 text-left text-xs font-bold flex items-center justify-between cursor-pointer transition-all"
                   style={{
-                    background: recordingHk
-                      ? theme === 'retro'
-                        ? '#fef08a'
-                        : 'rgba(56, 189, 248, 0.16)'
-                      : theme === 'retro'
-                        ? '#ffffff'
-                        : 'rgba(8, 12, 22, 0.65)',
-                    border: `${theme === 'retro' ? '2.5px' : '1.5px'} solid ${
-                      recordingHk ? 'var(--accent-image)' : 'var(--card-border)'
-                    }`,
-                    borderRadius: theme === 'retro' ? 4 : 999,
-                    boxShadow:
-                      theme === 'retro'
-                        ? '3px 3px 0 #18181b'
-                        : 'inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 14px rgba(0,0,0,0.18)',
+                    background: recordingHk ? '#fef08a' : '#ffffff',
+                    border: `2.5px solid ${recordingHk ? 'var(--accent-image)' : 'var(--card-border)'}`,
+                    borderRadius: 4,
+                    boxShadow: '3px 3px 0 #18181b',
                     color: recordingHk ? 'var(--text-primary)' : 'var(--accent-image)',
-                    fontFamily: 'var(--font-mono)',
                   }}
                   title="Click and press any key combination"
                 >
@@ -643,13 +560,9 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                   <span
                     className="text-[9.5px] font-semibold px-1.5 py-0.5"
                     style={{
-                      background: recordingHk
-                        ? 'var(--accent-image)'
-                        : theme === 'retro'
-                          ? '#ede8dc'
-                          : 'rgba(255,255,255,0.08)',
+                      background: recordingHk ? 'var(--accent-image)' : '#ede8dc',
                       color: recordingHk ? '#07131e' : 'var(--text-secondary)',
-                      borderRadius: theme === 'retro' ? 3 : 99,
+                      borderRadius: 3,
                     }}
                   >
                     {recordingHk ? 'RECORDING · ESC' : 'CLICK TO SET'}
@@ -683,7 +596,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                 className="df-btn p-2.5 text-left"
                 style={
                   settings.outputMode === 'same_folder'
-                    ? { borderColor: 'var(--accent-pdf)', background: theme === 'retro' ? '#bbf7d0' : 'rgba(52,211,153,0.14)' }
+                    ? { borderColor: 'var(--accent-pdf)', background: '#bbf7d0' }
                     : undefined
                 }
               >
@@ -695,7 +608,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                 className="df-btn p-2.5 text-left"
                 style={
                   settings.outputMode === 'converted_subfolder'
-                    ? { borderColor: 'var(--accent-pdf)', background: theme === 'retro' ? '#bbf7d0' : 'rgba(52,211,153,0.14)' }
+                    ? { borderColor: 'var(--accent-pdf)', background: '#bbf7d0' }
                     : undefined
                 }
               >
@@ -754,7 +667,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Mic size={15} className="shrink-0" style={{ color: 'var(--accent-audio)' }} />
-                <h2 className={`text-xs font-extrabold truncate ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+                <h2 className="text-xs font-extrabold truncate df-retro-caps">
                   Offline Audio Transcription
                 </h2>
               </div>
@@ -776,7 +689,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                       active
                         ? {
                             borderColor: 'var(--accent-audio)',
-                            background: theme === 'retro' ? '#ddd6fe' : 'rgba(167,139,250,0.16)',
+                            background: '#ddd6fe',
                           }
                         : undefined
                     }
@@ -804,7 +717,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
           <div className="df-card p-3.5 space-y-2">
             <div className="flex items-center gap-2">
               <Cpu size={15} style={{ color: 'var(--accent-video)' }} />
-              <h2 className={`text-xs font-extrabold ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+              <h2 className="text-xs font-extrabold df-retro-caps">
                 Local Processing Engines
               </h2>
             </div>
@@ -849,8 +762,8 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({ theme, onSetTheme }) =
                 <div
                   className="w-full h-1.5 overflow-hidden"
                   style={{
-                    background: theme === 'retro' ? '#d4cec0' : 'rgba(255,255,255,0.1)',
-                    borderRadius: theme === 'retro' ? 2 : 99,
+                    background: '#d4cec0',
+                    borderRadius: 2,
                   }}
                 >
                   <div

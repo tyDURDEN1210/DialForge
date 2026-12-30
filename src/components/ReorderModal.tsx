@@ -1,13 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2, GitMerge, X } from 'lucide-react';
-import type { FileItem, ReorderRequest, ThemeMode } from '../shared/types';
+import type { FileItem, ReorderRequest } from '../shared/types';
 import { formatBytes } from '../shared/dialResolver';
 
-interface ReorderModalProps {
-  theme: ThemeMode;
-}
-
-export const ReorderModal: React.FC<ReorderModalProps> = ({ theme }) => {
+export const ReorderModal: React.FC = () => {
   const [req, setReq] = useState<ReorderRequest | null>(null);
   const [items, setItems] = useState<FileItem[]>([]);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -45,7 +41,7 @@ export const ReorderModal: React.FC<ReorderModalProps> = ({ theme }) => {
       <div className="df-card flex flex-col flex-1 overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b df-drag" style={{ borderColor: 'var(--card-border)' }}>
           <div>
-            <h2 className={`text-sm font-bold ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+            <h2 className="text-sm font-bold df-retro-caps">
               Order Files — {req.label}
             </h2>
             <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
@@ -73,9 +69,9 @@ export const ReorderModal: React.FC<ReorderModalProps> = ({ theme }) => {
               }}
               className="flex items-center gap-2.5 px-3 py-2 cursor-grab active:cursor-grabbing"
               style={{
-                background: theme === 'retro' ? '#ede8dc' : 'rgba(255,255,255,0.05)',
-                border: `var(--border-width) solid var(--card-border)`,
-                borderRadius: theme === 'retro' ? 4 : 10,
+                background: '#ede8dc',
+                border: 'var(--border-width) solid var(--card-border)',
+                borderRadius: 4,
               }}
             >
               <GripVertical size={14} style={{ color: 'var(--text-muted)' }} />
@@ -83,8 +79,8 @@ export const ReorderModal: React.FC<ReorderModalProps> = ({ theme }) => {
                 className="w-5 h-5 flex items-center justify-center text-[10px] font-bold shrink-0"
                 style={{
                   background: `var(--accent-${f.category})`,
-                  color: theme === 'retro' ? '#faf7f0' : '#08101c',
-                  borderRadius: theme === 'retro' ? 3 : 99,
+                  color: '#faf7f0',
+                  borderRadius: 3,
                 }}
               >
                 {idx + 1}
@@ -118,7 +114,7 @@ export const ReorderModal: React.FC<ReorderModalProps> = ({ theme }) => {
             className="df-btn px-4 py-1.5 text-xs font-bold flex items-center gap-1.5"
             style={{
               background: 'var(--accent-pdf)',
-              color: theme === 'retro' ? '#18181b' : '#042216',
+              color: '#18181b',
             }}
             onClick={() => window.dialforge?.submitReorder({ ...req, files: items })}
           >

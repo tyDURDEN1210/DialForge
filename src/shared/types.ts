@@ -1,5 +1,3 @@
-export type ThemeMode = 'glass' | 'retro';
-
 export type FileCategory =
   | 'image'
   | 'audio'
@@ -84,7 +82,6 @@ export interface ResolvedDial {
 }
 
 export interface AppSettings {
-  theme: ThemeMode;
   hotkey: string;
   outputMode: OutputMode;
   subfolderName: string;
@@ -163,10 +160,6 @@ export interface UpdateInfo {
 }
 
 export interface DialForgeAPI {
-  getTheme: () => Promise<ThemeMode>;
-  setTheme: (theme: ThemeMode) => Promise<ThemeMode>;
-  onThemeChanged: (cb: (theme: ThemeMode) => void) => () => void;
-
   getSettings: () => Promise<AppSettings>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
   getModelStatus: () => Promise<ModelStatus>;

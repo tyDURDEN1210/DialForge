@@ -7,7 +7,6 @@ import type {
   FileItem,
   JobProgress,
   ReorderRequest,
-  ThemeMode,
   UpdateInfo,
   WhisperModelId,
 } from '../src/shared/types';
@@ -19,10 +18,6 @@ function subscribe<T>(channel: string, cb: (data: T) => void): () => void {
 }
 
 const api: DialForgeAPI = {
-  getTheme: () => ipcRenderer.invoke('theme:get'),
-  setTheme: (theme: ThemeMode) => ipcRenderer.invoke('theme:set', theme),
-  onThemeChanged: (cb) => subscribe<ThemeMode>('theme:changed', cb),
-
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:update', patch),
   getModelStatus: () => ipcRenderer.invoke('models:status'),

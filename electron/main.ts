@@ -17,7 +17,6 @@ import type {
   FileItem,
   JobProgress,
   ReorderRequest,
-  ThemeMode,
   UpdateInfo,
   WhisperModelId,
 } from '../src/shared/types';
@@ -95,7 +94,7 @@ function createSettingsWindow(): BrowserWindow {
     minHeight: 600,
     title: 'DialForge',
     autoHideMenuBar: true,
-    backgroundColor: '#0b101d',
+    backgroundColor: '#e5dfd1',
     icon: createTrayIconSvg(),
     webPreferences: {
       preload: getPreloadPath(),
@@ -186,7 +185,6 @@ function positionAndShowDial(
   y = Math.max(wa.y, Math.min(wa.y + wa.height - 520, y));
 
   win.setPosition(x, y);
-  win.webContents.send('theme:changed', getSettings().theme);
   win.webContents.send('dial:open', { files, holdMode });
   win.webContents.send('dial:files', files);
 
@@ -230,7 +228,6 @@ function showToast(progress: JobProgress, autoHideMs?: number): void {
   const wa = screen.getPrimaryDisplay().workArea;
   win.setPosition(wa.x + wa.width - 398, wa.y + wa.height - 172);
   win.webContents.send('job:progress', progress);
-  win.webContents.send('theme:changed', getSettings().theme);
   if (!win.isVisible()) win.showInactive();
 
   if (toastHideTimer) {
@@ -276,7 +273,6 @@ function openReorderWindow(req: ReorderRequest): void {
 function openUpdateWindow(info: UpdateInfo): void {
   pendingUpdate = info;
   if (updateWin && !updateWin.isDestroyed()) {
-    updateWin.webContents.send('theme:changed', getSettings().theme);
     updateWin.webContents.send('update:available', info);
     updateWin.show();
     updateWin.focus();
@@ -418,15 +414,6 @@ function buildTrayMenu(): void {
       { label: 'Convert Files...', click: () => handleTrayPickFiles() },
       { type: 'separator' },
       {
-        label: `Theme: ${s.theme === 'glass' ? 'Glass UI (switch to Retro)' : 'Retro Style (switch to Glass)'}`,
-        click: () => {
-          const next: ThemeMode = getSettings().theme === 'glass' ? 'retro' : 'glass';
-          updateSettings({ theme: next });
-          broadcast('theme:changed', next);
-          buildTrayMenu();
-        },
-      },
-      {
         label: s.showDropOrb ? 'Hide Drop Orb' : 'Show Drop Orb',
         click: () => {
           const next = !getSettings().showDropOrb;
@@ -524,23 +511,12 @@ async function dispatchJob(payload: ExecuteActionPayload): Promise<void> {
 }
 
 function registerIpc(): void {
-  ipcMain.handle('theme:get', () => getSettings().theme);
-  ipcMain.handle('theme:set', (_e, theme: ThemeMode) => {
-    updateSettings({ theme });
-    broadcast('theme:changed', theme);
-    buildTrayMenu();
-    return theme;
-  });
-
   ipcMain.handle('settings:get', () => getSettings());
   ipcMain.handle('settings:update', (_e, patch: Partial<AppSettings>) => {
     const prevHk = getSettings().hotkey;
     const next = updateSettings(patch);
     if (patch.hotkey && patch.hotkey !== prevHk) {
       nativeHelper.setHotkey(patch.hotkey);
-    }
-    if (patch.theme) {
-      broadcast('theme:changed', patch.theme);
     }
     buildTrayMenu();
     return next;

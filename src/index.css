@@ -1,65 +1,10 @@
 @import "tailwindcss";
 
-:root,
-[data-theme="glass"] {
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", system-ui, sans-serif;
-  --font-mono: "SF Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
-
-  /* Apple iOS Liquid Glass Aurora Wallpaper */
-  --surface-bg:
-    radial-gradient(ellipse 65% 55% at 14% 12%, rgba(10, 132, 255, 0.50), transparent 62%),
-    radial-gradient(ellipse 55% 60% at 86% 18%, rgba(191, 90, 242, 0.44), transparent 60%),
-    radial-gradient(ellipse 60% 50% at 72% 88%, rgba(100, 210, 255, 0.34), transparent 58%),
-    radial-gradient(ellipse 52% 48% at 24% 84%, rgba(255, 55, 95, 0.24), transparent 58%),
-    linear-gradient(155deg, #070d1f 0%, #0b1633 48%, #071022 100%);
-  --card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 52%, rgba(255, 255, 255, 0.08) 100%);
-  --card-tint: rgba(16, 22, 40, 0.36);
-  --card-border: rgba(255, 255, 255, 0.24);
-  --card-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.48),
-    inset 1px 0 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.09);
-  --text-primary: rgba(255, 255, 255, 0.96);
-  --text-secondary: rgba(235, 242, 255, 0.78);
-  --text-muted: rgba(220, 232, 255, 0.58);
-  --btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.08) 100%);
-  --btn-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.14) 100%);
-  --btn-border: rgba(255, 255, 255, 0.26);
-  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), 0 4px 14px rgba(0, 0, 0, 0.18);
-  --radius-card: 24px;
-  --radius-btn: 999px;
-  --border-width: 1px;
-
-  /* Optical Liquid Glass Dial colors */
-  --dial-wedge-fill: rgba(255, 255, 255, 0.12);
-  --dial-wedge-stroke: rgba(255, 255, 255, 0.30);
-  --dial-sub-fill: rgba(28, 38, 66, 0.72);
-  --dial-hub-fill: rgba(18, 26, 48, 0.80);
-  --dial-hub-stroke: rgba(255, 255, 255, 0.46);
-  --dial-text: rgba(255, 255, 255, 0.94);
-  --dial-text-dim: rgba(230, 238, 255, 0.70);
-  --dial-icon-hover: #ffffff;
-  --dial-shadow: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.52));
-  --dial-backdrop-blur: blur(32px) saturate(190%) brightness(1.06);
-
-  /* iOS System Vibrant Category Accents */
-  --accent-image: #5ac8fa;
-  --accent-audio: #bf5af2;
-  --accent-video: #ff9f0a;
-  --accent-pdf: #30d158;
-  --accent-document: #64d2ff;
-  --accent-data: #0a84ff;
-  --accent-archive: #ff375f;
-  --accent-mixed: #7d7aff;
-  --accent-other: #98a8c7;
-}
-
-[data-theme="retro"] {
+:root {
   --font-ui: "Cascadia Mono", "Consolas", "Courier New", monospace;
   --font-mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
 
-  /* App surfaces */
+  /* Tactile Retro Hardware Surfaces */
   --surface-bg:
     repeating-linear-gradient(
       0deg,
@@ -93,7 +38,6 @@
   --dial-text-dim: #52525b;
   --dial-icon-hover: #18181b;
   --dial-shadow: drop-shadow(5px 6px 0 rgba(24, 24, 27, 0.92));
-  --dial-backdrop-blur: none;
 
   /* High-contrast retro hardware accents */
   --accent-image: #0284c7;
@@ -130,29 +74,11 @@ body,
   background: var(--surface-bg);
 }
 
-.df-card {
-  background: var(--card-bg);
-  background-color: var(--card-tint, transparent);
-  border: var(--border-width) solid var(--card-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--card-shadow);
-  backdrop-filter: var(--dial-backdrop-blur);
-  -webkit-backdrop-filter: var(--dial-backdrop-blur);
-}
-
+.df-card,
 .df-overlay-card {
-  background: linear-gradient(155deg, rgba(46, 58, 90, 0.90) 0%, rgba(16, 22, 40, 0.94) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: var(--radius-card);
-  box-shadow:
-    0 26px 64px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="retro"] .df-overlay-card {
   background: var(--card-bg);
   border: var(--border-width) solid var(--card-border);
+  border-radius: var(--radius-card);
   box-shadow: var(--card-shadow);
 }
 
@@ -163,35 +89,22 @@ body,
   box-shadow: var(--btn-shadow);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  transition: transform 160ms cubic-bezier(0.22, 1.12, 0.36, 1), background 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), background-color 110ms ease, box-shadow 110ms ease;
   cursor: pointer;
 }
 
 .df-btn:hover {
   background: var(--btn-hover);
-}
-
-[data-theme="glass"] .df-btn:hover {
-  transform: translateY(-0.5px);
-  border-color: rgba(255, 255, 255, 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 20px rgba(0, 0, 0, 0.24);
-}
-
-[data-theme="glass"] .df-btn:active {
-  transform: scale(0.97);
-}
-
-[data-theme="retro"] .df-btn:hover {
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 #18181b;
 }
 
-[data-theme="retro"] .df-btn:active {
+.df-btn:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 #18181b;
 }
 
-[data-theme="retro"] .df-retro-caps {
+.df-retro-caps {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -199,7 +112,7 @@ body,
 @keyframes df-dial-pop {
   0% {
     opacity: 0;
-    transform: scale(0.76);
+    transform: scale(0.78);
   }
   100% {
     opacity: 1;
@@ -230,17 +143,17 @@ body,
 }
 
 .df-dial-enter {
-  animation: df-dial-pop 240ms cubic-bezier(0.22, 1.12, 0.36, 1) forwards;
+  animation: df-dial-pop 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   transform-origin: center;
 }
 
 .df-sub-enter {
-  animation: df-sub-fan 180ms cubic-bezier(0.22, 1.12, 0.36, 1) forwards;
+  animation: df-sub-fan 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   transform-origin: 260px 260px;
 }
 
 .df-toast-enter {
-  animation: df-toast-in 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: df-toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .df-no-drag {
@@ -251,7 +164,6 @@ body,
   -webkit-app-region: drag;
 }
 
-/* Custom slim scrollbar for settings pane */
 .df-scroll::-webkit-scrollbar {
   width: 8px;
 }
@@ -259,10 +171,6 @@ body,
   background: transparent;
 }
 .df-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.32);
-  border-radius: 99px;
-}
-[data-theme="retro"] .df-scroll::-webkit-scrollbar-thumb {
   background: #18181b;
   border-radius: 0;
 }

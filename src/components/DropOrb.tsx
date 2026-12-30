@@ -1,12 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Disc3 } from 'lucide-react';
-import type { ThemeMode } from '../shared/types';
 
-interface DropOrbProps {
-  theme: ThemeMode;
-}
-
-export const DropOrb: React.FC<DropOrbProps> = ({ theme }) => {
+export const DropOrb: React.FC = () => {
   const [dragging, setDragging] = useState(false);
   const dragPos = useRef<{ x: number; y: number } | null>(null);
 
@@ -51,21 +46,11 @@ export const DropOrb: React.FC<DropOrbProps> = ({ theme }) => {
         title="Drop files here to open DialForge (double-click for Settings)"
         className="w-16 h-16 flex flex-col items-center justify-center cursor-pointer transition-transform duration-150"
         style={{
-          borderRadius: theme === 'retro' ? 12 : '50%',
-          background: dragging
-            ? 'var(--accent-image)'
-            : theme === 'retro'
-              ? '#f4f0e6'
-              : 'radial-gradient(circle at 30% 22%, rgba(255,255,255,0.42) 0%, rgba(42,60,104,0.82) 52%, rgba(14,22,42,0.92) 100%)',
-          border:
-            theme === 'retro'
-              ? '3px solid #18181b'
-              : `1.5px solid ${dragging ? '#5ac8fa' : 'rgba(255,255,255,0.48)'}`,
-          boxShadow:
-            theme === 'retro'
-              ? '4px 4px 0 #18181b'
-              : '0 14px 34px rgba(0,0,0,0.48), inset 0 2px 3px rgba(255,255,255,0.52), inset 0 -2px 6px rgba(10,132,255,0.28)',
-          color: theme === 'retro' ? '#18181b' : '#ffffff',
+          borderRadius: 12,
+          background: dragging ? 'var(--accent-image)' : '#f4f0e6',
+          border: '3px solid #18181b',
+          boxShadow: '4px 4px 0 #18181b',
+          color: '#18181b',
           transform: dragging ? 'scale(1.12)' : 'scale(1)',
         }}
       >

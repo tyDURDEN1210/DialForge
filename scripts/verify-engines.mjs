@@ -13,7 +13,6 @@ const tmpRoot = path.join(os.tmpdir(), `dialforge-verify-${Date.now()}`);
 mkdirSync(tmpRoot, { recursive: true });
 
 const settings = {
-  theme: 'glass',
   hotkey: 'Alt+Q',
   outputMode: 'same_folder',
   subfolderName: 'Converted',

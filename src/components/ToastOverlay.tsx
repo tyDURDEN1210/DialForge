@@ -1,13 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Copy, FolderOpen, ExternalLink, Undo2, AlertCircle, X, Loader2 } from 'lucide-react';
-import type { JobProgress, ThemeMode } from '../shared/types';
+import type { JobProgress } from '../shared/types';
 import { formatBytes } from '../shared/dialResolver';
 
-interface ToastOverlayProps {
-  theme: ThemeMode;
-}
-
-export const ToastOverlay: React.FC<ToastOverlayProps> = ({ theme }) => {
+export const ToastOverlay: React.FC = () => {
   const [job, setJob] = useState<JobProgress | null>(null);
   const [copied, setCopied] = useState(false);
   const [undone, setUndone] = useState(false);
@@ -73,7 +69,7 @@ export const ToastOverlay: React.FC<ToastOverlayProps> = ({ theme }) => {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <div className={`text-xs font-bold truncate ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+              <div className="text-xs font-bold truncate df-retro-caps">
                 {job.title}
               </div>
               <button
@@ -94,14 +90,13 @@ export const ToastOverlay: React.FC<ToastOverlayProps> = ({ theme }) => {
                   : job.detail || job.stage}
             </div>
 
-            {/* Progress Bar */}
             {job.status === 'running' && (
               <div
                 className="w-full h-1.5 mt-2.5 overflow-hidden"
                 style={{
-                  background: theme === 'retro' ? '#d4cec0' : 'rgba(255,255,255,0.1)',
-                  borderRadius: theme === 'retro' ? 2 : 99,
-                  border: theme === 'retro' ? '1.5px solid #18181b' : 'none',
+                  background: '#d4cec0',
+                  borderRadius: 2,
+                  border: '1.5px solid #18181b',
                 }}
               >
                 <div
@@ -114,7 +109,6 @@ export const ToastOverlay: React.FC<ToastOverlayProps> = ({ theme }) => {
               </div>
             )}
 
-            {/* Size savings badge */}
             {hasSavings && !undone && (
               <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold">
                 <span style={{ color: 'var(--text-secondary)' }}>
@@ -124,9 +118,9 @@ export const ToastOverlay: React.FC<ToastOverlayProps> = ({ theme }) => {
                   className="px-1.5 py-0.5 text-[10px] font-bold"
                   style={{
                     background: pctDiff <= 0 ? 'var(--accent-pdf)' : 'var(--accent-video)',
-                    color: theme === 'retro' ? '#18181b' : '#062016',
-                    borderRadius: theme === 'retro' ? 3 : 99,
-                    border: theme === 'retro' ? '1.5px solid #18181b' : 'none',
+                    color: '#18181b',
+                    borderRadius: 3,
+                    border: '1.5px solid #18181b',
                   }}
                 >
                   {pctDiff > 0 ? `+${pctDiff}%` : `${pctDiff}%`}
@@ -134,7 +128,6 @@ export const ToastOverlay: React.FC<ToastOverlayProps> = ({ theme }) => {
               </div>
             )}
 
-            {/* Action Buttons */}
             {job.status === 'done' && !undone && (
               <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
                 {firstOut && (

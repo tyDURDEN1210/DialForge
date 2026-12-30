@@ -3,7 +3,6 @@ import path from 'node:path';
 import type { AppSettings } from '../src/shared/types';
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'glass',
   hotkey: 'Alt+Q',
   outputMode: 'same_folder',
   subfolderName: 'Converted',

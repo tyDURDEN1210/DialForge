@@ -19,7 +19,7 @@ Download **`DialForge-Setup-1.0.0.exe`** from the [GitHub Releases](https://gith
 
 ## Key Features
 
-- **Switchable Dual-Theme UI (`Glass UI` ↔ `Retro Style`)**: Flip live between frosted obsidian Glass UI and tactile 90s workstation Retro Style (click the header toggle, dial hub pill, tray menu, or press `T`).
+- **Tactile Retro Hardware UI**: Crisp charcoal ink borders, warm putty surfaces, hard offset shadows, rotary hub tick marks, and monospace typography across the entire app.
 - **Hold-to-Open File-Anchored Dial**: Opens centered around your selected file on Desktop or File Explorer (including Windows 11 tabs) without stealing window focus. Release on an action to run immediately, or release on the center hub to dismiss.
 - **Custom Hotkey Recorder**: Set any custom key combination (e.g., `Alt+Q`, `Ctrl+Shift+K`, `F8`, or 2-key modifier combos).
 - **Dynamic Options by File Type & Selection Count**:

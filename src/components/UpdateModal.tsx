@@ -1,25 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Download, ExternalLink, Sparkles, X } from 'lucide-react';
-import type { ThemeMode, UpdateInfo } from '../shared/types';
+import type { UpdateInfo } from '../shared/types';
 import { formatBytes } from '../shared/dialResolver';
-
-interface UpdateModalProps {
-  theme: ThemeMode;
-}
 
 const PREVIEW_MOCK: UpdateInfo = {
   currentVersion: '1.0.0',
   latestVersion: '1.1.0',
   title: 'DialForge v1.1.0 — Faster AI & New Actions',
   notes:
-    '- Faster Whisper transcription loading\n- Improved Windows 11 Explorer tab detection\n- Bug fixes and visual polish across Glass & Retro themes',
+    '- Faster Whisper transcription loading\n- Improved Windows 11 Explorer tab detection\n- Bug fixes and crisp UI polish',
   downloadUrl: 'https://github.com/tyDURDEN1210/DialForge/releases/latest',
   releaseUrl: 'https://github.com/tyDURDEN1210/DialForge/releases/latest',
   assetName: 'DialForge-Setup-1.1.0.exe',
   assetSize: 208_900_000,
 };
 
-export const UpdateModal: React.FC<UpdateModalProps> = ({ theme }) => {
+export const UpdateModal: React.FC = () => {
   const [info, setInfo] = useState<UpdateInfo | null>(() => (window.dialforge ? null : PREVIEW_MOCK));
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<{ percent: number; stage: string } | null>(null);
@@ -71,22 +67,22 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ theme }) => {
             <div
               className="w-7 h-7 flex items-center justify-center shrink-0"
               style={{
-                background: theme === 'retro' ? '#fbbf24' : 'rgba(56, 189, 248, 0.2)',
-                border: theme === 'retro' ? '2px solid #18181b' : '1px solid rgba(56,189,248,0.45)',
-                borderRadius: theme === 'retro' ? 4 : 9,
-                color: theme === 'retro' ? '#18181b' : '#38bdf8',
+                background: '#fbbf24',
+                border: '2px solid #18181b',
+                borderRadius: 4,
+                color: '#18181b',
               }}
             >
               <Sparkles size={15} />
             </div>
             <div>
-              <h1 className={`text-xs font-extrabold leading-tight ${theme === 'retro' ? 'df-retro-caps' : ''}`}>
+              <h1 className="text-xs font-extrabold leading-tight df-retro-caps">
                 Update Available
               </h1>
               <div className="flex items-center gap-1.5 text-[10.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                <span style={{ fontFamily: 'var(--font-mono)' }}>v{info.currentVersion}</span>
+                <span>v{info.currentVersion}</span>
                 <ArrowRight size={10} />
-                <span className="font-bold" style={{ color: 'var(--accent-pdf)', fontFamily: 'var(--font-mono)' }}>
+                <span className="font-bold" style={{ color: 'var(--accent-pdf)' }}>
                   v{info.latestVersion}
                 </span>
                 {info.assetSize > 0 && <span>· {formatBytes(info.assetSize)}</span>}
@@ -110,9 +106,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ theme }) => {
           <div
             className="text-[11px] leading-relaxed whitespace-pre-wrap p-3"
             style={{
-              background: theme === 'retro' ? '#ede8dc' : 'rgba(255, 255, 255, 0.04)',
-              border: `var(--border-width) solid var(--card-border)`,
-              borderRadius: theme === 'retro' ? 4 : 10,
+              background: '#ede8dc',
+              border: 'var(--border-width) solid var(--card-border)',
+              borderRadius: 4,
               color: 'var(--text-secondary)',
             }}
           >
@@ -128,9 +124,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ theme }) => {
               <div
                 className="w-full h-2 overflow-hidden"
                 style={{
-                  background: theme === 'retro' ? '#d4cec0' : 'rgba(255,255,255,0.1)',
-                  borderRadius: theme === 'retro' ? 3 : 99,
-                  border: theme === 'retro' ? '1.5px solid #18181b' : 'none',
+                  background: '#d4cec0',
+                  borderRadius: 3,
+                  border: '1.5px solid #18181b',
                 }}
               >
                 <div
@@ -172,7 +168,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({ theme }) => {
               className="df-btn px-3.5 py-1.5 text-[11px] font-extrabold flex items-center gap-1.5"
               style={{
                 background: 'var(--accent-pdf)',
-                color: theme === 'retro' ? '#18181b' : '#042216',
+                color: '#18181b',
                 opacity: downloading ? 0.65 : 1,
               }}
               onClick={handleInstall}

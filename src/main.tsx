@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
-import type { FileItem, ThemeMode } from './shared/types';
+import type { FileItem } from './shared/types';
 import { RadialDial, type HoverTarget } from './components/RadialDial';
 import { SettingsApp } from './components/SettingsApp';
 import { ToastOverlay } from './components/ToastOverlay';
@@ -15,7 +15,7 @@ function getRoute(): string {
   return 'settings';
 }
 
-const DialWindowShell: React.FC<{ theme: ThemeMode; onToggleTheme: () => void }> = ({ theme, onToggleTheme }) => {
+const DialWindowShell: React.FC = () => {
   const [files, setFiles] = useState<FileItem[]>([]);
   const [holdMode, setHoldMode] = useState(false);
   const hoveredTargetRef = useRef<HoverTarget | null>(null);
@@ -77,10 +77,8 @@ const DialWindowShell: React.FC<{ theme: ThemeMode; onToggleTheme: () => void }>
   return (
     <RadialDial
       files={files}
-      theme={theme}
       holdMode={holdMode}
       onHoverTargetChange={handleHoverChange}
-      onToggleTheme={onToggleTheme}
       onClose={() => window.dialforge?.closeDial()}
       onExecute={(actionId, params, label, requiresReorder) => {
         if (!window.dialforge || firedRef.current) return;
@@ -98,14 +96,6 @@ const DialWindowShell: React.FC<{ theme: ThemeMode; onToggleTheme: () => void }>
 
 const RootApp: React.FC = () => {
   const [route, setRoute] = useState(getRoute);
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem('dialforge-theme');
-      return saved === 'retro' ? 'retro' : 'glass';
-    } catch {
-      return 'glass';
-    }
-  });
 
   useEffect(() => {
     const onHash = () => setRoute(getRoute());
@@ -113,47 +103,12 @@ const RootApp: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem('dialforge-theme', theme);
-    } catch {
-      // ignore storage errors
-    }
-  }, [theme]);
-
-  useEffect(() => {
-    window.dialforge?.getTheme().then((t) => {
-      if (t) setTheme(t);
-    });
-    return window.dialforge?.onThemeChanged((t) => setTheme(t));
-  }, []);
-
-  const handleSetTheme = async (next: ThemeMode) => {
-    setTheme(next);
-    await window.dialforge?.setTheme(next);
-  };
-
-  const toggleTheme = () => {
-    handleSetTheme(theme === 'glass' ? 'retro' : 'glass');
-  };
-
-  if (route === 'dial') {
-    return <DialWindowShell theme={theme} onToggleTheme={toggleTheme} />;
-  }
-  if (route === 'toast') {
-    return <ToastOverlay theme={theme} />;
-  }
-  if (route === 'reorder') {
-    return <ReorderModal theme={theme} />;
-  }
-  if (route === 'orb') {
-    return <DropOrb theme={theme} />;
-  }
-  if (route === 'update') {
-    return <UpdateModal theme={theme} />;
-  }
-  return <SettingsApp theme={theme} onSetTheme={handleSetTheme} />;
+  if (route === 'dial') return <DialWindowShell />;
+  if (route === 'toast') return <ToastOverlay />;
+  if (route === 'reorder') return <ReorderModal />;
+  if (route === 'orb') return <DropOrb />;
+  if (route === 'update') return <UpdateModal />;
+  return <SettingsApp />;
 };
 
 createRoot(document.getElementById('root')!).render(
