@@ -1,6 +1,6 @@
 {
   "name": "dialforge",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "DialForge — Universal dynamic radial file converter with Glass & Retro UI, offline AI transcription, image compression & upscaling.",
   "main": "dist-electron/main.cjs",
   "type": "module",

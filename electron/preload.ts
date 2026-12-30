@@ -68,6 +68,7 @@ const api: DialForgeAPI = {
   },
 
   getUpdateInfo: () => ipcRenderer.invoke('update:getInfo'),
+  checkForUpdatesNow: () => ipcRenderer.invoke('update:checkNow'),
   onUpdateAvailable: (cb) => subscribe<UpdateInfo>('update:available', cb),
   onUpdateProgress: (cb) => subscribe<{ percent: number; stage: string }>('update:progress', cb),
   downloadAndInstallUpdate: () => ipcRenderer.invoke('update:downloadAndInstall'),

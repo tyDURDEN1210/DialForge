@@ -8,7 +8,7 @@ Select any file(s) on your **Desktop** or in **Windows File Explorer**, hold you
 
 ## Download & Install (Windows)
 
-Download **`DialForge-Setup-1.0.1.exe`** from the [GitHub Releases](https://github.com/tyDURDEN1210/DialForge/releases/latest) page and run it.
+Download **`DialForge-Setup-1.0.2.exe`** from the [GitHub Releases](https://github.com/tyDURDEN1210/DialForge/releases/latest) page and run it.
 
 - Creates Desktop and Start Menu shortcuts
 - Runs quietly in your system tray
@@ -45,7 +45,7 @@ npm start
 ```powershell
 npm run dist:win
 ```
-Installer output: `release/DialForge-Setup-1.0.1.exe`
+Installer output: `release/DialForge-Setup-1.0.2.exe`
 
 ### Run Automated Engine Verification
 ```powershell

@@ -159,6 +159,12 @@ export interface UpdateInfo {
   assetSize: number;
 }
 
+export interface UpdateCheckResult {
+  status: 'available' | 'up-to-date' | 'error';
+  info?: UpdateInfo;
+  error?: string;
+}
+
 export interface DialForgeAPI {
   getSettings: () => Promise<AppSettings>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
@@ -204,6 +210,7 @@ export interface DialForgeAPI {
   getPathForFile: (file: File) => string;
 
   getUpdateInfo: () => Promise<UpdateInfo | null>;
+  checkForUpdatesNow: () => Promise<UpdateCheckResult>;
   onUpdateAvailable: (cb: (info: UpdateInfo) => void) => () => void;
   onUpdateProgress: (cb: (p: { percent: number; stage: string }) => void) => () => void;
   downloadAndInstallUpdate: () => Promise<{ ok: boolean; error?: string }>;

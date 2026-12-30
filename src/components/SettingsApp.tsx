@@ -13,6 +13,7 @@ import {
   Layers,
   Mic,
   MousePointerClick,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   CheckCircle2,
@@ -148,7 +149,12 @@ export const SettingsApp: React.FC = () => {
     ffmpegPath: '',
   });
   const [modelStatus, setModelStatus] = useState<ModelStatus | null>(null);
-  const [appVersion, setAppVersion] = useState('1.0.1');
+  const [appVersion, setAppVersion] = useState('1.0.2');
+  const [updateState, setUpdateState] = useState<{
+    phase: 'idle' | 'checking' | 'uptodate' | 'available' | 'error';
+    latest?: string;
+    error?: string;
+  }>({ phase: 'idle' });
   const [activePresetId, setActivePresetId] = useState<string>('img-1');
   const [sandboxFiles, setSandboxFiles] = useState<FileItem[]>(PRESETS[0].files);
   const [sandboxReal, setSandboxReal] = useState(false);
@@ -282,11 +288,37 @@ export const SettingsApp: React.FC = () => {
     const unsubHk = window.dialforge.onHotkeyStatus((info) => {
       setHotkeyWarn(info.registered ? '' : `Hotkey ${info.hotkey} is already in use by another app.`);
     });
+    const unsubUpd = window.dialforge.onUpdateAvailable((info) => {
+      setUpdateState({ phase: 'available', latest: info.latestVersion });
+    });
     return () => {
       unsubModel();
       unsubHk();
+      unsubUpd();
     };
   }, []);
+
+  const handleCheckUpdates = async () => {
+    if (!window.dialforge || updateState.phase === 'checking') return;
+    setUpdateState({ phase: 'checking' });
+    const res = await window.dialforge.checkForUpdatesNow();
+    if (res.status === 'available' && res.info) {
+      setUpdateState({ phase: 'available', latest: res.info.latestVersion });
+      setActionMsg(`Update v${res.info.latestVersion} available — opened update dialog.`);
+    } else if (res.status === 'up-to-date') {
+      setUpdateState({ phase: 'uptodate' });
+      setActionMsg(`DialForge v${appVersion} is up to date.`);
+      setTimeout(() => {
+        setUpdateState((prev) => (prev.phase === 'uptodate' ? { phase: 'idle' } : prev));
+      }, 3500);
+    } else {
+      setUpdateState({ phase: 'error', error: res.error });
+      setActionMsg(`Update check failed: ${res.error || 'Check internet connection.'}`);
+      setTimeout(() => {
+        setUpdateState((prev) => (prev.phase === 'error' ? { phase: 'idle' } : prev));
+      }, 4500);
+    }
+  };
 
   const handleToggleContextMenu = async () => {
     if (!window.dialforge) return;
@@ -425,18 +457,60 @@ export const SettingsApp: React.FC = () => {
           </div>
         </div>
 
-        <span
-          className="px-2.5 py-1 text-[10.5px] font-bold df-retro-caps"
+        <button
+          type="button"
+          onClick={handleCheckUpdates}
+          disabled={updateState.phase === 'checking'}
+          className="px-2.5 py-1 text-[10.5px] font-bold df-retro-caps flex items-center gap-1.5 cursor-pointer transition-transform active:translate-y-[1px]"
           style={{
-            background: '#18181b',
-            color: '#fbbf24',
+            background:
+              updateState.phase === 'available'
+                ? '#16a34a'
+                : updateState.phase === 'uptodate'
+                  ? '#bbf7d0'
+                  : updateState.phase === 'error'
+                    ? '#fecdd3'
+                    : '#18181b',
+            color:
+              updateState.phase === 'available'
+                ? '#faf7f0'
+                : updateState.phase === 'uptodate'
+                  ? '#14532d'
+                  : updateState.phase === 'error'
+                    ? '#881337'
+                    : '#fbbf24',
             borderRadius: 4,
             border: '2px solid #18181b',
-            boxShadow: '2px 2px 0 rgba(24,24,27,0.3)',
+            boxShadow: '2px 2px 0 rgba(24,24,27,0.35)',
           }}
+          title="Click to check GitHub Releases for updates"
         >
-          v{appVersion} · Offline
-        </span>
+          {updateState.phase === 'checking' && (
+            <>
+              <RefreshCw size={11} className="animate-spin" /> Checking...
+            </>
+          )}
+          {updateState.phase === 'uptodate' && (
+            <>
+              <CheckCircle2 size={11} /> Up to date
+            </>
+          )}
+          {updateState.phase === 'available' && (
+            <>
+              <Download size={11} /> Update → v{updateState.latest}
+            </>
+          )}
+          {updateState.phase === 'error' && (
+            <>
+              <RefreshCw size={11} /> Check Failed
+            </>
+          )}
+          {updateState.phase === 'idle' && (
+            <>
+              <RefreshCw size={11} /> v{appVersion} · Check Updates
+            </>
+          )}
+        </button>
       </header>
 
       {/* Main Split Layout */}

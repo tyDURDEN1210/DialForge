@@ -27,7 +27,7 @@ import { downloadAllMissingEngines, downloadFfmpeg, downloadRealEsrgan, getModel
 import { inspectFilePaths } from './utils';
 import { runDialAction } from './jobRunner';
 import { getWhisperPipeline } from './engines/transcribeEngine';
-import { checkForUpdates, downloadAndLaunchUpdate } from './updater';
+import { checkForUpdatesDetailed, downloadAndLaunchUpdate } from './updater';
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL;
 const nativeHelper = new NativeHelper();
@@ -48,6 +48,7 @@ let toastHideTimer: NodeJS.Timeout | null = null;
 let currentReorder: ReorderRequest | null = null;
 let pendingUpdate: UpdateInfo | null = null;
 let promptedVersion: string | null = null;
+let lastSilentCheckAt = 0;
 let updateCheckInterval: NodeJS.Timeout | null = null;
 let updateStartupTimer: NodeJS.Timeout | null = null;
 let lastHotkeyRegistered = true;
@@ -85,6 +86,7 @@ function createSettingsWindow(): BrowserWindow {
   if (settingsWin && !settingsWin.isDestroyed()) {
     settingsWin.show();
     settingsWin.focus();
+    runSilentUpdateCheck(false).catch(() => {});
     return settingsWin;
   }
   settingsWin = new BrowserWindow({
@@ -275,12 +277,14 @@ function openUpdateWindow(info: UpdateInfo): void {
   if (updateWin && !updateWin.isDestroyed()) {
     updateWin.webContents.send('update:available', info);
     updateWin.show();
+    updateWin.moveTop();
     updateWin.focus();
     return;
   }
-  updateWin = new BrowserWindow({
+  const win = new BrowserWindow({
     width: 480,
     height: 390,
+    show: false,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -293,18 +297,35 @@ function openUpdateWindow(info: UpdateInfo): void {
       backgroundThrottling: true,
     },
   });
-  updateWin.loadURL(getRendererUrl('update'));
-  updateWin.on('closed', () => {
-    updateWin = null;
+  updateWin = win;
+  win.setAlwaysOnTop(true, 'pop-up-menu');
+  win.webContents.once('did-finish-load', () => {
+    if (win.isDestroyed()) return;
+    win.webContents.send('update:available', info);
+    win.show();
+    win.moveTop();
+    win.focus();
+  });
+  win.loadURL(getRendererUrl('update'));
+  win.on('closed', () => {
+    if (updateWin === win) updateWin = null;
   });
 }
 
-async function runSilentUpdateCheck(): Promise<void> {
-  const info = await checkForUpdates(app.getVersion());
-  if (!info) return;
-  if (promptedVersion === info.latestVersion) return;
-  promptedVersion = info.latestVersion;
-  openUpdateWindow(info);
+async function runSilentUpdateCheck(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastSilentCheckAt < 5 * 60 * 1000) return;
+  lastSilentCheckAt = now;
+
+  const res = await checkForUpdatesDetailed(app.getVersion());
+  if (res.status !== 'available' || !res.info) return;
+  pendingUpdate = res.info;
+  if (settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.webContents.send('update:available', res.info);
+  }
+  if (promptedVersion === res.info.latestVersion) return;
+  promptedVersion = res.info.latestVersion;
+  openUpdateWindow(res.info);
 }
 
 function setOrbVisible(show: boolean): void {
@@ -647,6 +668,16 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('update:getInfo', () => pendingUpdate);
+  ipcMain.handle('update:checkNow', async () => {
+    lastSilentCheckAt = Date.now();
+    const res = await checkForUpdatesDetailed(app.getVersion());
+    if (res.status === 'available' && res.info) {
+      pendingUpdate = res.info;
+      promptedVersion = res.info.latestVersion;
+      openUpdateWindow(res.info);
+    }
+    return res;
+  });
   ipcMain.on('update:dismiss', () => {
     updateWin?.close();
   });
@@ -724,10 +755,10 @@ if (!gotLock) {
     }
 
     updateStartupTimer = setTimeout(() => {
-      runSilentUpdateCheck().catch(() => {});
-    }, 3500);
+      runSilentUpdateCheck(true).catch(() => {});
+    }, 3000);
     updateCheckInterval = setInterval(() => {
-      runSilentUpdateCheck().catch(() => {});
+      runSilentUpdateCheck(true).catch(() => {});
     }, 12 * 60 * 60 * 1000);
   });
 
